@@ -6,6 +6,12 @@ All notable changes to Quill are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- `quill-core`: `"*N"` multiplies every quantity, not only numbers: rates, ratios, durations, ranges and
+  percentages, read with the consumer's units; a product that is not a valid value is `QL-CFG-021` (R-CFG-07).
+  `Merger` and `LayerStack.merge` take the `ValueRegistry`, and `ContentCompiler` passes the one of its schemas.
+
 ## [0.1.1] - 2026-12-10
 
 ### Changed
