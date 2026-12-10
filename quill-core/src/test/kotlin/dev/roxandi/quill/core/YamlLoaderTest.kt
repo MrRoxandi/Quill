@@ -77,7 +77,7 @@ class YamlLoaderTest {
                 body:
                   type: HORSE
                 list:
-                  - { name: "ы😀", n: 1 }
+                  - { name: "é😀", n: 1 }
                   -   second
                 """.trimIndent(),
             )
