@@ -22,6 +22,75 @@ public enum class DiagnosticCode(
 
     /** A content pack is not loaded because a pack it requires is absent. */
     PACK_REQUIRES("QL-CFG-040", Severity.ERROR),
+
+    /** Templates that extend each other form a cycle. */
+    EXTENDS_CYCLE("QL-CFG-010", Severity.ERROR),
+
+    /** A `${param}` of a template is not declared by that template. */
+    UNKNOWN_PARAM("QL-CFG-011", Severity.ERROR),
+
+    /** A template named by `extends` was not found. */
+    TEMPLATE_NOT_FOUND("QL-CFG-012", Severity.ERROR),
+
+    /** A merge suffix is written on a key that the parent does not have. */
+    SUFFIX_WITHOUT_PARENT("QL-CFG-013", Severity.WARNING),
+
+    /** A key is not known to the schema of its section. */
+    UNKNOWN_KEY("QL-CFG-020", Severity.WARNING),
+
+    /** A value does not match the type of its key. */
+    VALUE_TYPE("QL-CFG-021", Severity.ERROR),
+
+    /** A key that the schema marks as required is absent. */
+    REQUIRED_KEY("QL-CFG-022", Severity.ERROR),
+
+    /** A range starts after its end. */
+    RANGE_ORDER("QL-CFG-023", Severity.ERROR),
+
+    /** A cron expression is not valid. */
+    CRON("QL-CFG-024", Severity.ERROR),
+
+    /** A key needs a feature that the consumer does not have. */
+    FEATURE_UNAVAILABLE("QL-CFG-030", Severity.WARNING),
+
+    /** A config migration failed and the file was left untouched. */
+    MIGRATION_FAILED("QL-CFG-050", Severity.ERROR),
+
+    /** An expression names an unknown function or variable. */
+    EXPR_UNKNOWN_NAME("QL-EXP-001", Severity.ERROR),
+
+    /** An expression argument is outside the set the consumer declared. */
+    EXPR_ARGUMENT_NOT_ALLOWED("QL-EXP-002", Severity.ERROR),
+
+    /** An expression passes the wrong number or type of arguments. */
+    EXPR_ARGUMENT_TYPE("QL-EXP-003", Severity.ERROR),
+
+    /** An expression gives another type than the one expected. */
+    EXPR_RESULT_TYPE("QL-EXP-004", Severity.ERROR),
+
+    /** An expression uses a construct that the sandbox forbids. */
+    EXPR_FORBIDDEN("QL-EXP-010", Severity.ERROR),
+
+    /** An expression failed at evaluation; reported at most once a minute per expression. */
+    EXPR_EVALUATION("QL-EXP-020", Severity.WARNING),
+
+    /** An action string does not parse. */
+    ACTION_SYNTAX("QL-ACT-001", Severity.ERROR),
+
+    /** An action string names an unknown event, mechanic or targeter. */
+    ACTION_UNKNOWN_WORD("QL-ACT-011", Severity.ERROR),
+
+    /** An argument of a mechanic, a targeter or an event is not valid. */
+    ACTION_ARGUMENT("QL-ACT-012", Severity.ERROR),
+
+    /** A variable is not available in this event. */
+    ACTION_VARIABLE("QL-ACT-013", Severity.ERROR),
+
+    /** A `{placeholder}` of an action string is unknown. */
+    ACTION_PLACEHOLDER("QL-ACT-014", Severity.ERROR),
+
+    /** A mechanic threw while running; reported with the mechanic name and the position. */
+    ACTION_FAILED("QL-ACT-020", Severity.WARNING),
 }
 
 /** A problem in a config: [message] and [hint] are in English, a consumer may translate them by [code]. */
