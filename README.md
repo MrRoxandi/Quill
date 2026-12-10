@@ -16,8 +16,9 @@
   <img alt="Java" src="https://img.shields.io/badge/Java-21-orange">
 </p>
 
-> **Status:** scaffolding. The contract is written in [docs/SPEC.md](docs/SPEC.md); no module has
-> production code yet.
+> **Status:** early development, not released yet. YAML with positions, content sources and packs,
+> value types, cron and time windows, and sandboxed expressions are in place; templates, merging,
+> schemas and action strings are being ported. The contract is [docs/SPEC.md](docs/SPEC.md).
 
 ## What Quill is
 
