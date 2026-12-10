@@ -7,7 +7,6 @@ import kotlin.io.path.invariantSeparatorsPathString
 import kotlin.io.path.isDirectory
 import kotlin.io.path.isRegularFile
 import kotlin.io.path.name
-import kotlin.io.path.readText
 
 private val PATCH_EXTENSIONS = setOf("yml", "yaml")
 
@@ -145,7 +144,8 @@ public class ContentCompiler(
         val relative = dir.relativize(file).invariantSeparatorsPathString
         // The path a diagnostic shows, with the folder the pack lives in rather than its id (R-CFG-02).
         val path = "packs/${dir.parent.name}/$PATCHES/$relative"
-        val result = YamlLoader.load(path, file.readText())
+        val text = readOrReport(file, path, sink) ?: return null
+        val result = YamlLoader.load(path, text)
         sink.report(result.diagnostics)
         val root = result.root as? MapNode
         if (root == null) {

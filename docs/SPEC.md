@@ -29,7 +29,7 @@ Consumer (Manna)
 ## 2. Sources and YAML (R-CFG-01…03)
 
 - **R-CFG-01.** The parser is snakeyaml-engine (YAML 1.2). `on`, `yes`, `no`, `off` are strings, not booleans. Every `RawNode` (`MapNode`, `ListNode`, `ScalarNode`) stores a `SourcePos(file, line, column)`; lines and columns start at 1.
-- **R-CFG-02.** `ContentSource` is a tree of files: the plugin root folder and the pack folders. The consumer registers `Category(name = "drops", dir = "drops")`. The id of a file = the path from the category root without the extension, separator `/`: `drops/templates/sky_crate.yml` → `templates/sky_crate`. The `id:` key inside is optional; a local entry (`frost`) and an entry with a pack prefix (`winter:frost`) are allowed, a mismatch with the path is `QL-CFG-002`. A pack is described by `pack.yml`: `id` (by default — the pack folder name), `priority` (an integer, default 0), `requires` (a list of pack ids). An empty `pack.yml` is a pack with default values; a bad `pack.yml` (not a map, `priority` not an integer, `requires` not a list of strings) is `QL-CFG-041`, the pack is not loaded.
+- **R-CFG-02.** `ContentSource` is a tree of files: the plugin root folder and the pack folders. The consumer registers `Category(name = "drops", dir = "drops")`. The id of a file = the path from the category root without the extension, separator `/`: `drops/templates/sky_crate.yml` → `templates/sky_crate`. The `id:` key inside is optional; a local entry (`frost`) and an entry with a pack prefix (`winter:frost`) are allowed, a mismatch with the path is `QL-CFG-002`. A pack is described by `pack.yml`: `id` (by default — the pack folder name), `priority` (an integer, default 0), `requires` (a list of pack ids). An empty `pack.yml` is a pack with default values; a bad `pack.yml` (not a map, `priority` not an integer, `requires` not a list of strings) is `QL-CFG-041`, the pack is not loaded; so is a pack whose id an earlier pack folder (in name order) already uses, also `QL-CFG-041`.
 - **R-CFG-03.** A pack file gets the pack prefix: `packs/winter/drops/frost.yml` → `winter:frost`. References without a prefix are looked up first in their own pack, then in the root. The `requires` chain is resolved regardless of folder order; a cycle or a missing pack leaves the pack unloaded — `QL-CFG-040` on the `requires` key.
 
 ## 3. Templates and merging (R-CFG-04…09)
@@ -184,7 +184,7 @@ command{cmd="rg remove manna_{drop.id}"} ~2s
 | `QL-CFG-024` | error | bad cron expression |
 | `QL-CFG-030` | warning | a key requires an unavailable feature (the plugin is missing) |
 | `QL-CFG-040` | error | pack not loaded: `requires` is not satisfied |
-| `QL-CFG-041` | error | `pack.yml` is bad: the pack is not loaded |
+| `QL-CFG-041` | error | `pack.yml` is bad, or its id is already used by an earlier pack: the pack is not loaded |
 | `QL-CFG-050` | error | config migration failed (the file is not changed) |
 | `QL-EXP-001` | error | unknown function or variable |
 | `QL-EXP-002` | error | an argument outside the allowed set |
