@@ -224,7 +224,7 @@ internal fun newSandbox(): JexlEngine =
 internal object OnlyExprView : JexlPermissions {
     private val view = ExprView::class.java
 
-    override fun allow(pack: Package): Boolean = pack == view.`package`
+    override fun allow(pack: Package): Boolean = false
 
     override fun allow(clazz: Class<*>): Boolean = clazz == view
 
