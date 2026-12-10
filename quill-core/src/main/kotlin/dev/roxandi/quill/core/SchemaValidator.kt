@@ -86,7 +86,7 @@ public class SchemaValidator(
             val default = field.default
             when {
                 default != null -> {
-                    // TODO(Q-L19): SPEC does not say yet what a default of an absent key does, so it fills the tree.
+                    // A default fills the tree before the required keys are checked (R-SCM-02).
                     entries[name] = MapEntry(key(name, node.pos), raw(default, node.pos))
                 }
 
