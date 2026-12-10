@@ -40,7 +40,7 @@ branch = 70
 modules = ["quill-architecture-tests", "quill-benchmarks"]
 ```
 
-The threshold can be raised in any PR, lowered only with a human's approval.
+The threshold can be raised in any PR, lowered only with the maintainer's approval.
 
 ## 3. Test levels
 
@@ -69,7 +69,7 @@ The threshold can be raised in any PR, lowered only with a human's approval.
 4. Time and randomness only in the `Clock` and `RandomSource` implementations.
 5. Public classes have KDoc.
 6. No mutable global `object`s.
-7. Every `QL-…` code mentioned in the code is in `docs/SPEC.md` §9 (the test reads the file); the reverse check — that every code of the table is used in the code — is turned on together with the first diagnostics in L-04.
+7. Every `QL-…` code mentioned in the code is in `docs/SPEC.md` §9 (the test reads the file). The reverse check — that every code of the table is used in the code — is not automated yet.
 
 ## 6. Benchmarks
 
@@ -92,11 +92,11 @@ To refresh the baseline, for instance after an intended change of the cost:
 1. Take the `jmh-results` artifact of a green `nightly` run (the same runner type every night), or run
    `./gradlew :quill-benchmarks:jmh` on a quiet machine.
 2. Copy the `score` and `scoreUnit` of each benchmark into `quill-benchmarks/baseline.json`.
-3. Commit it with the reason in the message. A baseline is lowered or raised only with a human's approval.
+3. Commit it with the reason in the message. A baseline is lowered or raised only with the maintainer's approval.
 
 ## 7. CI
 
-1. `./gradlew build` (detekt, ktlint, tests, `koverVerify`, architecture tests, `apiCheck` after L-10).
+1. `./gradlew build` (detekt, ktlint, tests, `koverVerify`, architecture tests, `apiCheck`).
 2. Kover XML → a comment in the PR.
 3. Nightly (`.github/workflows/nightly.yml`, 03:00 UTC and on demand): `./gradlew :quill-benchmarks:jmh`, then
    `compare-jmh.py` against `quill-benchmarks/baseline.json`. The table goes to the job summary, a regression of more
