@@ -101,6 +101,12 @@ public class ValueRegistry {
     /** Days of the week such as `SAT`. */
     public val dayOfWeek: ValueType<DayOfWeek> = DayOfWeekType()
 
+    /** Cron expressions such as `0 18 * * FRI` (R-VAL-04). */
+    public val cron: ValueType<CronExpr> = CronValueType
+
+    /** Windows of the day such as `22:00-02:00` (R-VAL-05). */
+    public val timeWindow: ValueType<TimeWindow> = TimeWindowValueType
+
     init {
         listOf(
             integer,
@@ -119,6 +125,8 @@ public class ValueRegistry {
             color,
             time,
             dayOfWeek,
+            cron,
+            timeWindow,
         ).forEach { register(it) }
     }
 

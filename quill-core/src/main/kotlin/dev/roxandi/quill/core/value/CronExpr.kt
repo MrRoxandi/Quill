@@ -5,6 +5,7 @@ import dev.roxandi.quill.core.DiagnosticCode
 import dev.roxandi.quill.core.DiagnosticSink
 import dev.roxandi.quill.core.RawNode
 import dev.roxandi.quill.core.ScalarNode
+import dev.roxandi.quill.core.ScalarType
 import dev.roxandi.quill.core.SourcePos
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -23,7 +24,7 @@ private const val DAYS_IN_MONTH = 31
 private const val DAYS_IN_WEEK = 7
 private const val MAX_YEARS = 9L
 private const val CRON_HINT =
-    "write five fields such as \"0 18 * * MON-FRI\": minute, hour, day of month, month, day of week"
+    "for example: \"0 18 * * MON-FRI\" (minute, hour, day of month, month, day of week)"
 
 // Satisfiability is checked from a fixed moment, so the same text is accepted or rejected on every machine.
 private val VALIDATION_START: ZonedDateTime = ZonedDateTime.of(2000, 1, 1, 0, 0, 0, 0, ZoneOffset.UTC)
@@ -181,13 +182,13 @@ public data class CronExpr(
             node: RawNode,
             sink: DiagnosticSink,
         ): CronExpr? =
-            when (node) {
-                is ScalarNode -> {
+            when {
+                node is ScalarNode && node.type != ScalarType.NULL -> {
                     parse(node.value, node.pos, sink)
                 }
 
                 else -> {
-                    val message = "a cron expression must be one value"
+                    val message = "expected a cron expression, got ${describe(node)}"
                     sink.report(Diagnostic(DiagnosticCode.VALUE_TYPE, message, node.pos, CRON_HINT))
                     null
                 }

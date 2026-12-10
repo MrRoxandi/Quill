@@ -10,7 +10,7 @@ import java.time.LocalTime
 
 private const val HOUR_MAX = 23
 private const val MINUTE_MAX = 59
-private const val WINDOW_HINT = "write a window such as \"22:00-02:00\", where the start is included and the end is not"
+private const val WINDOW_HINT = "for example: \"22:00-02:00\", where the start is included and the end is not"
 
 /**
  * A part of the day written `HH:mm-HH:mm` (R-VAL-05). The start is included and the end is excluded; a window whose

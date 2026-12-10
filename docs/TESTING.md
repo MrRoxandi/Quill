@@ -8,7 +8,7 @@
 | ----------- | ----------------------------------- |
 | Фреймворк   | JUnit 5, теги `@Tag("R-…")`         |
 | Проверки    | Kotest assertions                   |
-| Свойства    | Kotest property (`checkAll`, `Arb`) |
+| Свойства    | детерминированные циклы по зафиксированным значениям (`SeededRandom`) |
 | Архитектура | сканирование исходников (`quill-architecture-tests`) |
 | Покрытие    | Kover, `koverVerify` по модулям     |
 | Бенчмарки   | JMH (`me.champeau.jmh`)             |

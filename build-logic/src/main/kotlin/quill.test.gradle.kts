@@ -13,7 +13,6 @@ val libs = the<VersionCatalogsExtension>().named("libs")
 dependencies {
     testImplementation(libs.findLibrary("junit-jupiter").get())
     testImplementation(libs.findLibrary("kotest-assertions").get())
-    testImplementation(libs.findLibrary("kotest-property").get())
     testRuntimeOnly(libs.findLibrary("junit-platform-launcher").get())
 }
 
@@ -81,3 +80,4 @@ if (project.name !in coverage.excludedModules) {
         }
     }
 }
+
