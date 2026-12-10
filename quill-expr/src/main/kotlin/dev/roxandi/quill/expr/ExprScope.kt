@@ -90,6 +90,20 @@ public class ExprScope {
         allowed[function to index] = allowed[function to index].orEmpty() + values
     }
 
+    /** Whether [name] is a declared variable or object variable, which is what an action substitution may read. */
+    public fun declares(name: String): Boolean = name in variables
+
+    /**
+     * A copy with every declared variable, object field, function and allowed value, so that a consumer can add the
+     * vocabulary of one action event on top of the common scope (R-ACT-06) without changing this one.
+     */
+    public fun copy(): ExprScope =
+        ExprScope().also { copy ->
+            copy.variables.putAll(variables)
+            copy.functions.putAll(functions)
+            copy.allowed.putAll(allowed)
+        }
+
     internal fun variable(name: String): VariableInfo? = variables[name]
 
     internal fun function(name: String): FunctionInfo? = functions[name]

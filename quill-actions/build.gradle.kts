@@ -6,5 +6,7 @@ plugins {
 
 dependencies {
     api(project(":quill-core"))
-    implementation(project(":quill-expr"))
+    api(project(":quill-expr"))
+
+    testImplementation(project(":quill-testkit"))
 }

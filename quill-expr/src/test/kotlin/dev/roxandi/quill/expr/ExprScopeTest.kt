@@ -50,6 +50,26 @@ class ExprScopeTest {
     }
 
     @Test
+    fun `a copy — keeps every declaration and takes new ones alone`() {
+        val common = ExprScope()
+        common.variable("online", Int::class)
+        common.objectVariable("drop", "tier" to String::class)
+        common.function("need", listOf(String::class), Double::class)
+        common.allow("need", 0, "hunger")
+
+        val event = common.copy()
+        event.variable("player", String::class)
+
+        event.declares("player") shouldBe true
+        common.declares("player") shouldBe false
+        common.declares("online") shouldBe true
+        common.declares("drop") shouldBe true
+        common.declares("need") shouldBe false
+        event.variable("drop")?.fields?.keys shouldBe setOf("tier")
+        event.allowed("need", 0) shouldBe setOf("hunger")
+    }
+
+    @Test
     fun `a Kotlin type — the type of the expression`() {
         typeOf(Int::class) shouldBe ExprType.NUMBER
         typeOf(Long::class) shouldBe ExprType.NUMBER
