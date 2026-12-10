@@ -216,4 +216,4 @@ The library does not format diagnostics: neither ANSI nor MiniMessage. `Diagnost
 
 - Group `dev.roxandi.quill`, artifacts `quill-core`, `quill-expr`, `quill-actions`, `quill-testkit`. The version is SemVer; before 1.0 a minor version may break the API with an entry in `CHANGELOG.md`.
 - `explicitApi()`, `allWarningsAsErrors`, toolchain 21, `-Xjsr305=strict`.
-- Publishing: `publishToMavenLocal` always; a remote repository is Q-L2.
+- Publishing: `publishToMavenLocal` always; releases go to GitHub Packages (`https://maven.pkg.github.com/MrRoxandi/Quill`) from a `v*` tag. Maven Central is a separate task after 0.1: it needs the Central Portal and a signing key.

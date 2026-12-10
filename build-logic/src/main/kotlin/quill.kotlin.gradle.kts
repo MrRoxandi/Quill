@@ -2,6 +2,7 @@ plugins {
     id("org.jetbrains.kotlin.jvm")
     id("org.jlleitschuh.gradle.ktlint")
     id("dev.detekt")
+    id("org.jetbrains.kotlinx.binary-compatibility-validator")
 }
 
 val libs = the<VersionCatalogsExtension>().named("libs")

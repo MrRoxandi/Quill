@@ -16,9 +16,9 @@
   <img alt="Java" src="https://img.shields.io/badge/Java-21-orange">
 </p>
 
-> **Status:** early development, not released yet. YAML with positions, content sources and packs,
-> value types, cron and time windows, and sandboxed expressions are in place; templates, merging,
-> schemas and action strings are being ported. The contract is [docs/SPEC.md](docs/SPEC.md).
+> **Status:** 0.1 — YAML with positions, content sources and packs, value types, cron and time windows,
+> templates with merging, schemas, sandboxed expressions, action strings and `on:` blocks are in place.
+> The contract is [docs/SPEC.md](docs/SPEC.md).
 
 ## What Quill is
 
@@ -48,6 +48,81 @@ consumer registers its own value types, functions, events and mechanics.
 | `quill-testkit`            | Virtual clock, seeded randomness, golden files, fixtures, diagnostic assertions  |
 | `quill-architecture-tests` | The architecture rules of [docs/TESTING.md](docs/TESTING.md) §5                  |
 | `quill-benchmarks`         | JMH benchmarks and the performance baseline                                      |
+
+## Using Quill
+
+Releases are published to [GitHub Packages](https://github.com/MrRoxandi/Quill/packages). GitHub asks
+for credentials even for a public package: the build reads `GITHUB_ACTOR` and `GITHUB_TOKEN`, where the
+token needs the `read:packages` scope.
+
+```kotlin
+// settings.gradle.kts
+dependencyResolutionManagement {
+    repositories {
+        mavenCentral()
+        maven("https://maven.pkg.github.com/MrRoxandi/Quill") {
+            name = "GitHubPackages"
+            credentials {
+                username = System.getenv("GITHUB_ACTOR")
+                password = System.getenv("GITHUB_TOKEN")
+            }
+        }
+    }
+}
+```
+
+```kotlin
+dependencies {
+    implementation("dev.roxandi.quill:quill-core:0.1.0")    // YAML, sources, value types, schemas
+    implementation("dev.roxandi.quill:quill-expr:0.1.0")    // JEXL expressions
+    implementation("dev.roxandi.quill:quill-actions:0.1.0") // action strings and `on:` blocks
+    testImplementation("dev.roxandi.quill:quill-testkit:0.1.0")
+}
+```
+
+`quill-actions` brings `quill-core` and `quill-expr`, and `quill-testkit` brings all three, so a plugin
+usually names only the ones it uses directly.
+
+snakeyaml-engine (`quill-core`) and Apache Commons JEXL 3 (`quill-expr`) are `implementation`
+dependencies, but their classes still end up in a plugin jar that bundles Quill. Relocate both packages
+in your shadow configuration, otherwise the plugin clashes with any other plugin that ships a different
+version of them:
+
+```kotlin
+tasks.shadowJar {
+    relocate("org.snakeyaml.engine", "com.example.plugin.libs.snakeyaml")
+    relocate("org.apache.commons.jexl3", "com.example.plugin.libs.jexl")
+}
+```
+
+The library is wired once, at startup: register the value types and the schemas of the content
+categories, then compile the content root and its packs.
+
+```kotlin
+// A unit of the game, a schema of the `drops` category, and the content itself.
+val values = ValueRegistry()
+values.registerDurationUnit("gd", ticks = 24_000)
+
+val schemas = SchemaRegistry(values)
+schemas.schema("drops") {
+    key("name", text(), required = true)
+    key("amount", int(1..64), default = 1)
+    key("cooldown", duration())
+}
+
+val source = ContentSource(
+    root = Path.of("plugins", "Example", "content"),
+    categories = listOf(Category("drops", "drops")),
+)
+val result = ContentCompiler(schemas).compile(source)
+val snapshot = result.snapshot ?: error(result.diagnostics.joinToString("\n"))
+val drops = snapshot.of("drops")
+```
+
+`ContentCompiler` reports every problem as a `Diagnostic` with the file, line, column and a `QL-...`
+code (see [docs/SPEC.md](docs/SPEC.md) §9); a consumer translates the codes into its own messages.
+The public API is checked by `./gradlew apiCheck` and a release under 1.0 may break it with an entry in
+[CHANGELOG.md](CHANGELOG.md).
 
 ## Requirements
 

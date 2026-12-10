@@ -35,4 +35,14 @@ publishing {
             }
         }
     }
+    repositories {
+        // Maven Central needs the Central Portal and a signing key; until then the release goes here.
+        maven("https://maven.pkg.github.com/MrRoxandi/Quill") {
+            name = "GitHubPackages"
+            credentials {
+                username = providers.environmentVariable("GITHUB_ACTOR").orNull
+                password = providers.environmentVariable("GITHUB_TOKEN").orNull
+            }
+        }
+    }
 }

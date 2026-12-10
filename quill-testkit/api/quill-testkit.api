@@ -1,0 +1,74 @@
+public final class dev/roxandi/quill/testkit/DiagnosticsAssertKt {
+	public static final fun shouldHaveDiagnostic (Ljava/util/List;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/String;)Ldev/roxandi/quill/core/Diagnostic;
+	public static synthetic fun shouldHaveDiagnostic$default (Ljava/util/List;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/String;ILjava/lang/Object;)Ldev/roxandi/quill/core/Diagnostic;
+	public static final fun shouldHaveNoDiagnostics (Ljava/util/List;)Ljava/util/List;
+}
+
+public final class dev/roxandi/quill/testkit/Executed {
+	public fun <init> (Ljava/lang/String;Ljava/util/Map;Ljava/util/List;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/util/Map;
+	public final fun component3 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ljava/util/Map;Ljava/util/List;)Ldev/roxandi/quill/testkit/Executed;
+	public static synthetic fun copy$default (Ldev/roxandi/quill/testkit/Executed;Ljava/lang/String;Ljava/util/Map;Ljava/util/List;ILjava/lang/Object;)Ldev/roxandi/quill/testkit/Executed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getArgs ()Ljava/util/Map;
+	public final fun getMechanic ()Ljava/lang/String;
+	public final fun getTargets ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/roxandi/quill/testkit/FakeActionHost : dev/roxandi/quill/actions/ActionHost {
+	public fun <init> (Ldev/roxandi/quill/testkit/VirtualClock;)V
+	public final fun advance-LRDsOJo (J)V
+	public final fun advanceTicks (J)V
+	public fun execute (Ljava/lang/String;Ljava/util/Map;Ljava/util/List;Ldev/roxandi/quill/actions/ActionContext;)V
+	public final fun getExecuted ()Ljava/util/List;
+	public final fun getFailing ()Ljava/util/Set;
+	public final fun getResolved ()Ljava/util/List;
+	public final fun getScheduled ()I
+	public final fun getTargets ()Ljava/util/List;
+	public fun resolve (Ljava/lang/String;Ljava/util/Map;Ldev/roxandi/quill/actions/ActionContext;)Ljava/util/List;
+	public fun schedule-FRFTMi4 (JLkotlin/jvm/functions/Function0;)V
+	public final fun setTargets (Ljava/util/List;)V
+}
+
+public final class dev/roxandi/quill/testkit/FixtureLoader {
+	public static final field INSTANCE Ldev/roxandi/quill/testkit/FixtureLoader;
+	public final fun all ()Ljava/util/Map;
+	public final fun getRoot ()Ljava/nio/file/Path;
+	public final fun text (Ljava/lang/String;)Ljava/lang/String;
+}
+
+public final class dev/roxandi/quill/testkit/GoldenFile {
+	public static final field INSTANCE Ldev/roxandi/quill/testkit/GoldenFile;
+	public final fun assertMatches (Ljava/lang/String;Ljava/lang/String;Ljava/nio/file/Path;Z)V
+	public static synthetic fun assertMatches$default (Ldev/roxandi/quill/testkit/GoldenFile;Ljava/lang/String;Ljava/lang/String;Ljava/nio/file/Path;ZILjava/lang/Object;)V
+}
+
+public final class dev/roxandi/quill/testkit/Resolved {
+	public fun <init> (Ljava/lang/String;Ljava/util/Map;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/util/Map;
+	public final fun copy (Ljava/lang/String;Ljava/util/Map;)Ldev/roxandi/quill/testkit/Resolved;
+	public static synthetic fun copy$default (Ldev/roxandi/quill/testkit/Resolved;Ljava/lang/String;Ljava/util/Map;ILjava/lang/Object;)Ldev/roxandi/quill/testkit/Resolved;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getArgs ()Ljava/util/Map;
+	public final fun getTargeter ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/roxandi/quill/testkit/VirtualClock : dev/roxandi/quill/core/Clock {
+	public fun <init> ()V
+	public fun <init> (JLjava/time/ZoneId;)V
+	public synthetic fun <init> (JLjava/time/ZoneId;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun advance-LRDsOJo (J)V
+	public final fun advanceTicks (J)V
+	public fun getNowMillis ()J
+	public fun getTicks ()J
+	public fun getZone ()Ljava/time/ZoneId;
+	public final fun setZoned (Ljava/time/ZonedDateTime;)V
+}
+
