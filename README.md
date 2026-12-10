@@ -16,9 +16,9 @@
   <img alt="Java" src="https://img.shields.io/badge/Java-21-orange">
 </p>
 
-> **Status:** 0.1 — YAML with positions, content sources and packs, value types, cron and time windows,
-> templates with merging, schemas, sandboxed expressions, action strings and `on:` blocks are in place.
-> The contract is [docs/SPEC.md](docs/SPEC.md).
+> **Status:** the 0.1 scope is complete and unreleased. YAML with positions, content sources and packs,
+> value types, cron and time windows, templates with merging, schemas, sandboxed expressions, action
+> strings and `on:` blocks are in place. The contract is [docs/SPEC.md](docs/SPEC.md).
 
 ## What Quill is
 
