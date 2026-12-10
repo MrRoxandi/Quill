@@ -46,9 +46,12 @@ Consumer (a plugin)
 | `list-: [a]` | remove the elements (compared by normalized value) |
 | `map!: {…}` | replace the map entirely |
 | `key: ~` | delete the inherited key |
-| `num: "*1.5"` | multiply the inherited number (`"+5"`, `"-5"` — add, subtract) |
+| `num: "*1.5"` | multiply the inherited quantity |
+| `num: "+5"`, `num: "-5"` | add to, subtract from the inherited number |
 
   A suffix on a key that the parent does not have is warning `QL-CFG-013`, the value is applied as usual.
+
+  `"*N"` multiplies numbers, rates and ratios (the amount only: `4/h` → `6/h`, `6/4b` → `9/4b`), durations, ranges of numbers and of durations (both ends) and percentages (`5%` → `7.5%`). The inherited text is read by the types of `ValueRegistry`, so the consumer's duration and ratio units work, and the product is written in the form of its type (`1h30m` times 1.5 is `135m`); a percentage stays a percentage. A share written as a number (`0.8`) is multiplied as a plain number: the bounds of a chance are checked by the schema of the field. The product is not rounded: a duration that is not a whole number of ticks, a percentage above 100 and a product that does not fit its type are `QL-CFG-021`, as are `"*N"` over a value of another kind (text, id, formula, distribution) and over no inherited value at all (the key is then not set). `"+N"` and `"-N"` change only numbers; anything else above them is `QL-CFG-021`. On `QL-CFG-021` the inherited value stays.
 - **R-CFG-08.** Layers: the consumer passes an ordered list of layers (`defaults` → templates by `extends` → the file → its own extra layers, for example `worlds/<world>.yml`). Quill applies R-CFG-07 to every layer in order.
 - **R-CFG-09.** Pack patches: `packs/<id>/patches/<category>/<file id>.yml` are applied to a file of another pack by R-CFG-07, in the order of pack `priority` (`pack.yml`), on a tie by pack id. The patch target is written as `<category>/<file>.yml` for a file of the root and as `<pack>/<category>/<file>.yml` for a file of a pack; a first part counts as a pack only when that pack is loaded. A patch is applied as a layer right after the file it patches, so a patched template passes the change to its children. A patch whose target matches no file of the content is `QL-CFG-042`, reported at the patch; the content is not replaced.
 
