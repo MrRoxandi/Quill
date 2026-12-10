@@ -1,6 +1,9 @@
 package dev.roxandi.quill.expr
 
 import io.kotest.matchers.shouldBe
+import org.apache.commons.jexl3.JexlException
+import org.apache.commons.jexl3.MapContext
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 
@@ -14,7 +17,7 @@ class SandboxPermissionsTest {
 
         OnlyExprView.allow(view) shouldBe true
         OnlyExprView.allow(String::class.java) shouldBe false
-        OnlyExprView.allow(view.`package`) shouldBe true
+        OnlyExprView.allow(view.`package`) shouldBe false
         OnlyExprView.allow(String::class.java.`package`) shouldBe false
         OnlyExprView.allow(allowed) shouldBe true
         OnlyExprView.allow(denied) shouldBe false
@@ -26,5 +29,13 @@ class SandboxPermissionsTest {
             view.getDeclaredConstructor(List::class.java, ExprContext::class.java),
         ) shouldBe false
         OnlyExprView.compose("java.lang", "java.io") shouldBe OnlyExprView
+    }
+
+    @Test
+    fun `a public class of the same package — refused in an expression`() {
+        val script = newSandbox().createExpression("box.declares('online')")
+        assertThrows(JexlException::class.java) {
+            script.evaluate(MapContext(mapOf("box" to ExprScope())))
+        }
     }
 }

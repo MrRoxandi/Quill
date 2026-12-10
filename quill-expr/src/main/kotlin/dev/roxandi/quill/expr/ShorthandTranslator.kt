@@ -4,6 +4,7 @@ import dev.roxandi.quill.core.Diagnostic
 import dev.roxandi.quill.core.DiagnosticCode
 import dev.roxandi.quill.core.DiagnosticSink
 import dev.roxandi.quill.core.SourcePos
+import dev.roxandi.quill.core.closestMatch
 
 // Together they bound the work and the stack of one evaluation.
 private const val MAX_DEPTH = 32
@@ -417,7 +418,11 @@ private class Parser(
     // Ids of the game are compared without the `minecraft:` namespace.
     private fun textValue(value: String) = quoted(value.removePrefix("minecraft:"))
 
-    private fun quoted(value: String) = Term(ExprType.TEXT, "'$value'")
+    // A quote in the text must not close the JEXL literal: that would be an injection of the expression.
+    private fun quoted(value: String): Term {
+        val escaped = value.replace("\\", "\\\\").replace("'", "\\'")
+        return Term(ExprType.TEXT, "'$escaped'")
+    }
 
     private fun tag(name: String) = Term(ExprType.TAG, "tag('$name')", "'#$name'")
 
@@ -511,7 +516,7 @@ private class Parser(
         name: String,
         hint: String? = null,
     ): Nothing {
-        val similar = closest(name, scope.names)
+        val similar = closestMatch(name, scope.names)
         if (next.text == "=" && (similar == null || name.length < MIN_TYPO)) forbidden("assignment to $name")
         throw ExprException(
             DiagnosticCode.EXPR_UNKNOWN_NAME,
@@ -524,7 +529,7 @@ private class Parser(
         variable: VariableInfo,
         field: String,
     ): Nothing {
-        val hint = closest(field, variable.fields.keys)?.let { "did you mean \"${variable.name}.$it\"?" }
+        val hint = closestMatch(field, variable.fields.keys)?.let { "did you mean \"${variable.name}.$it\"?" }
         throw ExprException(
             DiagnosticCode.EXPR_UNKNOWN_NAME,
             "unknown field ${variable.name}.${shorten(field)}",
@@ -583,7 +588,7 @@ private class Parser(
         if (!isName() || next.text in RESERVED) badArgument("$function takes a name")
         val name = take().text
         if (name !in allowed) {
-            val hint = closest(name, allowed)?.let { "did you mean \"$it\"?" }
+            val hint = closestMatch(name, allowed)?.let { "did you mean \"$it\"?" }
             throw ExprException(
                 DiagnosticCode.EXPR_ARGUMENT_NOT_ALLOWED,
                 "there is no ${shorten(name)} for $function",

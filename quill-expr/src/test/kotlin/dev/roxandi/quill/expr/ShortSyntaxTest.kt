@@ -159,4 +159,26 @@ class ShortSyntaxTest {
         translator.condition("phase = calm", AT, diagnostics) shouldBe "phase == 'calm'"
         translator.formula("online / 60s", AT, diagnostics) shouldBe "online / 1200"
     }
+
+    @Test
+    fun `a text with an apostrophe — compared as one string`() {
+        val compiling = Compiling()
+        val condition = compiling.condition("phase == \"O'Brien\"")!!
+
+        compiling.diagnostics.diagnostics.shouldBeEmpty()
+        condition.test(FakeContext(mapOf("phase" to "O'Brien"))) shouldBe true
+        condition.test(FakeContext(mapOf("phase" to "O"))) shouldBe false
+    }
+
+    @Test
+    fun `a quote that closes the text — an injection that stays a plain string`() {
+        val compiling = Compiling()
+        val source = "phase == \"x' || true || '\""
+        val condition = compiling.condition(source)!!
+
+        compiling.diagnostics.diagnostics.shouldBeEmpty()
+        condition.jexl shouldBe "phase == 'x\\' || true || \\''"
+        condition.test(FakeContext(mapOf("phase" to "x"))) shouldBe false
+        condition.test(FakeContext(mapOf("phase" to "x' || true || '"))) shouldBe true
+    }
 }

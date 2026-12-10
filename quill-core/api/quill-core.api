@@ -229,6 +229,10 @@ public final class dev/roxandi/quill/core/HandlersOf : dev/roxandi/quill/core/Sc
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class dev/roxandi/quill/core/HintsKt {
+	public static final fun closestMatch (Ljava/lang/String;Ljava/util/Collection;)Ljava/lang/String;
+}
+
 public final class dev/roxandi/quill/core/JsonSchemaExporter {
 	public fun <init> (Ldev/roxandi/quill/core/SchemaRegistry;)V
 	public final fun export (Ljava/lang/String;)Ljava/lang/String;

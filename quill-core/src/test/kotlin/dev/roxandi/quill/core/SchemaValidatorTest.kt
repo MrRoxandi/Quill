@@ -42,11 +42,11 @@ class SchemaValidatorTest {
 
     @Test
     fun `a hint — only within two changes`() {
-        closest("sise", listOf("size")) shouldBe "size"
-        closest("seze", listOf("size")) shouldBe "size"
-        closest("s", listOf("size")) shouldBe null
-        closest("x".repeat(100_000), listOf("size")) shouldBe null
-        closest("abcd", listOf("vwxyz")) shouldBe null
+        closestMatch("sise", listOf("size")) shouldBe "size"
+        closestMatch("seze", listOf("size")) shouldBe "size"
+        closestMatch("s", listOf("size")) shouldBe null
+        closestMatch("x".repeat(100_000), listOf("size")) shouldBe null
+        closestMatch("abcd", listOf("vwxyz")) shouldBe null
     }
 
     @Test

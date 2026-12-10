@@ -2,7 +2,9 @@ package dev.roxandi.quill.actions
 
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import org.junit.jupiter.api.Assertions.assertTimeoutPreemptively
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import kotlin.time.Duration.Companion.seconds
@@ -310,4 +312,33 @@ class ActionFlowTest {
             .single()
             .message shouldBe "a weight is a number from 0"
     }
+
+    @Test
+    @Tag("R-ACT-03")
+    fun `nested repeats past the action limit — one QL-ACT-001, at once`() {
+        val harness = Harness()
+        assertTimeoutPreemptively(java.time.Duration.ofSeconds(10)) {
+            harness.single(nestedRepeats(listOf(100, 100, 100))).shouldBeNull()
+        }
+        harness.codes shouldBe listOf("QL-ACT-001")
+    }
+
+    @Test
+    @Tag("R-ACT-03")
+    fun `nested repeats within the action limit — built as written`() {
+        val harness = Harness()
+        harness.single(nestedRepeats(listOf(10, 10))).shouldNotBeNull()
+        harness.codes shouldBe emptyList()
+    }
 }
+
+// The YAML of nested `repeat`s, one action in the innermost: each level is indented four columns further.
+private fun nestedRepeats(counts: List<Int>): String =
+    buildString {
+        appendLine("items:")
+        counts.forEachIndexed { depth, count ->
+            appendLine(" ".repeat(2 + 4 * depth) + "- repeat: $count")
+            appendLine(" ".repeat(4 + 4 * depth) + "do:")
+        }
+        appendLine(" ".repeat(2 + 4 * counts.size) + "- say{text=one}")
+    }
