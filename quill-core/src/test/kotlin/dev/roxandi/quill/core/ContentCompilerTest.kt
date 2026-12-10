@@ -267,6 +267,22 @@ class ContentCompilerTest {
     }
 
     @Test
+    @Tag("R-CFG-09")
+    fun `a pack patch that matches no file — QL-CFG-042 at the patch`(
+        @TempDir root: Path,
+    ) {
+        root.content("packs/one/pack.yml", "id: one")
+        root.content("packs/one/things/frost.yml", "name: frost")
+        root.content("packs/one/patches/things/ghost.yml", "size: 3")
+
+        val result = ContentCompiler(thingsRegistry()).compile(ContentSource(root, THINGS_CATEGORIES))
+
+        result.snapshot shouldBe null
+        result.diagnostics.shouldHaveDiagnostic("QL-CFG-042", file = "packs/one/patches/things/ghost.yml")
+        result.diagnostics.size shouldBe 1
+    }
+
+    @Test
     fun `the same file compiled twice — the same tree, the snapshot stays unchanged`(
         @TempDir root: Path,
     ) {

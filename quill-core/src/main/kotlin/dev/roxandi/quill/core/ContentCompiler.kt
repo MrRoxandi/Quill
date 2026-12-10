@@ -68,7 +68,8 @@ public class ContentCompiler(
         val sink = DiagnosticSink()
         sink.report(source.sink.diagnostics)
         val validator = SchemaValidator(schemas, sink)
-        val resolver = TemplateResolver(templatesOf(source), constants, patchesOf(source, sink), schemas.values)
+        val patches = patchesOf(source, sink)
+        val resolver = TemplateResolver(templatesOf(source), constants, patches, schemas.values)
         val objects = ArrayList<CompiledObject>()
         source.files.forEach { file ->
             val root = file.root
@@ -87,6 +88,7 @@ public class ContentCompiler(
                 }
             }
         }
+        patches.reportUnmatched(source.files.mapTo(HashSet()) { it.category to it.id })
         val snapshot = ContentSnapshot(objects.toList()).takeUnless { sink.hasErrors() }
         return CompileResult(snapshot, sink.diagnostics.toList())
     }

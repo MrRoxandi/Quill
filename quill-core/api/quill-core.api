@@ -138,6 +138,7 @@ public final class dev/roxandi/quill/core/ContentSnapshot {
 }
 
 public final class dev/roxandi/quill/core/ContentSource {
+	public static final field DUPLICATE_HINT Ljava/lang/String;
 	public static final field PACK_INVALID_HINT Ljava/lang/String;
 	public static final field REQUIRES_HINT Ljava/lang/String;
 	public fun <init> (Ljava/nio/file/Path;Ljava/util/List;Ldev/roxandi/quill/core/DiagnosticSink;Ljava/lang/String;)V
@@ -193,6 +194,7 @@ public final class dev/roxandi/quill/core/DiagnosticCode : java/lang/Enum {
 	public static final field MIGRATION_FAILED Ldev/roxandi/quill/core/DiagnosticCode;
 	public static final field PACK_INVALID Ldev/roxandi/quill/core/DiagnosticCode;
 	public static final field PACK_REQUIRES Ldev/roxandi/quill/core/DiagnosticCode;
+	public static final field PATCH_UNMATCHED Ldev/roxandi/quill/core/DiagnosticCode;
 	public static final field RANGE_ORDER Ldev/roxandi/quill/core/DiagnosticCode;
 	public static final field REQUIRED_KEY Ldev/roxandi/quill/core/DiagnosticCode;
 	public static final field SUFFIX_WITHOUT_PARENT Ldev/roxandi/quill/core/DiagnosticCode;
@@ -340,9 +342,11 @@ public final class dev/roxandi/quill/core/PackPatch {
 
 public final class dev/roxandi/quill/core/PatchApplier {
 	public static final field BAD_PATH Ljava/lang/String;
+	public static final field UNMATCHED_HINT Ljava/lang/String;
 	public fun <init> (Ljava/util/List;Ldev/roxandi/quill/core/DiagnosticSink;Ljava/util/Set;)V
 	public synthetic fun <init> (Ljava/util/List;Ldev/roxandi/quill/core/DiagnosticSink;Ljava/util/Set;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun apply (Ljava/lang/String;Ljava/lang/String;Ldev/roxandi/quill/core/MapNode;)Ljava/util/List;
+	public final fun reportUnmatched (Ljava/util/Set;)V
 }
 
 public abstract interface class dev/roxandi/quill/core/RandomSource {

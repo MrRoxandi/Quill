@@ -32,11 +32,13 @@ public class PatchApplier(
     private val sink: DiagnosticSink,
     packs: Set<String> = emptySet(),
 ) {
-    private val byTarget: Map<Pair<String, String>, List<MapNode>> =
+    private val targeted: List<Pair<Pair<String, String>, PackPatch>> =
         patches
             .sortedWith(compareBy(PackPatch::priority, PackPatch::pack))
-            .mapNotNull { patch -> target(patch, packs)?.let { it to allowed(patch.root) } }
-            .groupBy({ it.first }, { it.second })
+            .mapNotNull { patch -> target(patch, packs)?.let { it to patch } }
+
+    private val byTarget: Map<Pair<String, String>, List<MapNode>> =
+        targeted.groupBy({ it.first }, { allowed(it.second.root) })
 
     /** [layer] of the file [id] of [category], followed by the patches of that file. */
     public fun apply(
@@ -44,6 +46,19 @@ public class PatchApplier(
         id: String,
         layer: MapNode,
     ): List<MapNode> = listOf(layer) + byTarget[category to id].orEmpty()
+
+    /**
+     * Reports every patch whose target is none of [files] (`category` to file id), as `QL-CFG-042` (R-CFG-09). Call it
+     * once, after every file was compiled: only then is it known that a patch never applied.
+     */
+    public fun reportUnmatched(files: Set<Pair<String, String>>) {
+        targeted
+            .filter { it.first !in files }
+            .forEach { (_, patch) ->
+                val message = "the patch matches no file: ${patch.path}"
+                sink.report(Diagnostic(DiagnosticCode.PATCH_UNMATCHED, message, patch.root.pos, UNMATCHED_HINT))
+            }
+    }
 
     private fun target(
         patch: PackPatch,
@@ -77,5 +92,6 @@ public class PatchApplier(
 
     private companion object {
         const val BAD_PATH = "a patch path is <category>/<file>.yml or <pack>/<category>/<file>.yml"
+        const val UNMATCHED_HINT = "rename the patch to the path of a file that exists, or delete it"
     }
 }
