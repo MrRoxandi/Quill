@@ -2,10 +2,8 @@ package dev.roxandi.quill.testkit
 
 import dev.roxandi.quill.core.RandomSource
 import io.kotest.matchers.shouldBe
-import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 
-@Tag("L-03")
 class SeededRandomTest {
     private fun RandomSource.draws() = List(5) { nextDouble() } + List(5) { nextInt(1000).toDouble() }
 
