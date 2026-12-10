@@ -35,6 +35,9 @@ public enum class DiagnosticCode(
     /** A template named by `extends` was not found. */
     TEMPLATE_NOT_FOUND("QL-CFG-012", Severity.ERROR),
 
+    /** A path operation names a path that the tree does not have. */
+    PATH_NOT_FOUND("QL-CFG-015", Severity.ERROR),
+
     /** A merge suffix is written on a key that the parent does not have. */
     SUFFIX_WITHOUT_PARENT("QL-CFG-013", Severity.WARNING),
 

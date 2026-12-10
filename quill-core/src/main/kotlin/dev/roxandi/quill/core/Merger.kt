@@ -12,13 +12,15 @@ private val CHANGE = Regex("""([*+-])(\d{1,19}(?:\.\d{1,19})?)""")
  * Merges one tree over another by R-CFG-07: maps go deep, lists and scalars are replaced, and the key suffixes
  * `+` (append), `-` (remove) and `!` (replace a map) change that. A null value deletes what it inherits, and a quoted
  * value such as `"*1.5"`, `"+5"` or `"-5"` changes the inherited number instead of replacing it. Every value keeps
- * the position of the layer that set it last.
+ * the position of the layer that set it last. A list under a key of [accumulate] is appended to the inherited one, as
+ * if it were written with `+` (R-CFG-14).
  *
  * shortcut: only numbers are changed by `"*1.5"`, `"+5"` and `"-5"` (R-CFG-07); durations and chances need a rule in
  * SPEC before they are added.
  */
 public class Merger(
     private val sink: DiagnosticSink,
+    private val accumulate: Set<String> = emptySet(),
 ) {
     /** [over] applied to [base]; neither tree is changed. */
     public fun merge(
@@ -39,14 +41,15 @@ public class Merger(
         val key = if (operator == null) written else written.dropLast(1)
         val value = entry.value
         val old = entries[key]?.value?.takeUnless(::isNull)
+        val accumulates = accumulates(operator, key, value, old)
         if (operator != null && old == null) {
             val message = """the parent has no "$key", so "$written" is applied as it is"""
             sink.report(Diagnostic(DiagnosticCode.SUFFIX_WITHOUT_PARENT, message, entry.key.pos))
         }
         val result =
             when {
-                operator == '+' || operator == '-' -> {
-                    changeList(old, value, operator)
+                operator == '+' || operator == '-' || accumulates -> {
+                    changeList(old, value, operator ?: '+')
                 }
 
                 isNull(value) -> {
@@ -64,6 +67,14 @@ public class Merger(
             }
         if (result != null) entries[key] = MapEntry(ScalarNode(key, ScalarType.STRING, entry.key.pos), result)
     }
+
+    // R-CFG-14: a list over a list, or over nothing, under a key that accumulates and has no suffix.
+    private fun accumulates(
+        operator: Char?,
+        key: String,
+        value: RawNode,
+        old: RawNode?,
+    ) = operator == null && key in accumulate && value is ListNode && (old == null || old is ListNode)
 
     private fun empty(value: MapNode) = MapNode(emptyMap(), value.pos)
 
