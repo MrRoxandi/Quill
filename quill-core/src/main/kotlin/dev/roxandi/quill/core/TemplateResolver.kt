@@ -31,7 +31,7 @@ public class TemplateResolver(
     private val templates: Map<String, Map<String, MapNode>>,
     private val constants: Map<String, RawNode> = emptyMap(),
     private val patches: PatchApplier? = null,
-    private val values: ValueRegistry = ValueRegistry(),
+    private val values: ValueRegistry,
 ) {
     /**
      * The layers of the file [id] of [category] with [root]; null when the file cannot be resolved, and [sink] tells

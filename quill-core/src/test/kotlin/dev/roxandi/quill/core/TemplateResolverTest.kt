@@ -20,7 +20,7 @@ class TemplateResolverTest {
         constants: Map<String, RawNode> = emptyMap(),
         id: String = "test",
     ): Resolved? =
-        TemplateResolver(mapOf("things" to templates), constants)
+        TemplateResolver(mapOf("things" to templates), constants, values = valueRegistry())
             .resolve("things", id, yaml(file, "things/$id.yml"), sink)
 
     private fun tree(
@@ -85,7 +85,7 @@ class TemplateResolverTest {
         unknown.pos shouldBe SourcePos("things/test.yml", 1, 14)
         // A reference is an id in the same category (R-CFG-04).
         sink = DiagnosticSink()
-        val other = TemplateResolver(mapOf("drops" to mapOf("base" to yaml("{ a: 1 }"))))
+        val other = TemplateResolver(mapOf("drops" to mapOf("base" to yaml("{ a: 1 }"))), values = valueRegistry())
         other.resolve("things", "test", yaml("extends: base"), sink) shouldBe null
         sink.diagnostics.codes() shouldBe listOf("QL-CFG-012")
     }
@@ -253,7 +253,7 @@ class TemplateResolverTest {
         val patchPath = "packs/demo/patches/things/box.yml"
         val patch = PackPatch("demo", 10, "things/box.yml", yaml(FixtureLoader.text(patchPath), patchPath))
         val patches = PatchApplier(listOf(patch), sink, setOf("demo"))
-        val resolver = TemplateResolver(mapOf("things" to trees), patches = patches)
+        val resolver = TemplateResolver(mapOf("things" to trees), patches = patches, values = valueRegistry())
 
         val golden =
             listOf(
