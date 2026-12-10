@@ -2,9 +2,6 @@ package dev.roxandi.quill.core
 
 import dev.roxandi.quill.core.value.describe
 import dev.roxandi.quill.core.value.shorten
-import kotlin.math.abs
-
-private const val MAX_DISTANCE = 2
 
 // What a file says about itself rather than about its values, so no schema declares them (R-CFG-02, R-CFG-12).
 private val HEADER = setOf("id", "abstract", "extends", "params", "config-version")
@@ -179,7 +176,7 @@ public class SchemaValidator(
                     DiagnosticCode.VALUE_TYPE,
                     "expected one of ${type.options.joinToString()}, got ${describe(node)}",
                     node.pos,
-                    text?.let { closest(it, type.options) }?.let { "did you mean \"$it\"?" },
+                    text?.let { closestMatch(it, type.options) }?.let { "did you mean \"$it\"?" },
                 ),
             )
         }
@@ -231,7 +228,7 @@ private fun DiagnosticSink.unknown(
     entry: MapEntry,
     known: Collection<String>,
 ) {
-    val hint = closest(name, known)?.let { "did you mean \"$it\"?" }
+    val hint = closestMatch(name, known)?.let { "did you mean \"$it\"?" }
     report(Diagnostic(DiagnosticCode.UNKNOWN_KEY, "unknown key \"${shorten(name)}\"", entry.key.pos, hint))
 }
 
@@ -288,32 +285,3 @@ private fun raw(
 
 private const val DEFAULT_LIMIT =
     "a default is a whole number, a decimal, a text, a boolean, a list of those or a node"
-
-/** The known word at a Levenshtein distance of at most two from [word], the closest one (R-SCM-01). */
-internal fun closest(
-    word: String,
-    known: Collection<String>,
-): String? =
-    known
-        // Also keeps a huge word from a config cheap.
-        .filter { abs(it.length - word.length) <= MAX_DISTANCE }
-        .map { it to distance(word, it) }
-        .filter { it.second <= MAX_DISTANCE }
-        .minByOrNull { it.second }
-        ?.first
-
-private fun distance(
-    from: String,
-    to: String,
-): Int {
-    var row = IntArray(to.length + 1) { it }
-    from.forEachIndexed { i, a ->
-        val next = IntArray(to.length + 1)
-        next[0] = i + 1
-        to.forEachIndexed { j, b ->
-            next[j + 1] = minOf(next[j] + 1, row[j + 1] + 1, row[j] + if (a == b) 0 else 1)
-        }
-        row = next
-    }
-    return row[to.length]
-}
