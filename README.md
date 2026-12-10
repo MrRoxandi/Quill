@@ -16,6 +16,8 @@
   <img alt="Java" src="https://img.shields.io/badge/Java-21-orange">
 </p>
 
+![Quill banner](assets/quill-banner.png)
+
 > **Status:** scaffolding. The contract is written in [docs/SPEC.md](docs/SPEC.md); no module has
 > production code yet.
 
