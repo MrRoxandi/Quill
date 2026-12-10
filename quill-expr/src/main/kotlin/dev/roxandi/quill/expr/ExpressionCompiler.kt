@@ -100,7 +100,7 @@ public class ExpressionCompiler(
         } catch (e: JexlException) {
             // The translator should leave nothing that JEXL refuses.
             diagnostics.report(
-                Diagnostic(DiagnosticCode.EXPR_FORBIDDEN, "${e.message} in \"${shorten(source)}\"", at),
+                Diagnostic(DiagnosticCode.EXPR_SYNTAX, "${e.message} in \"${shorten(source)}\"", at),
             )
             null
         }

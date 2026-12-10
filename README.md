@@ -67,10 +67,10 @@ consumer registers its own value types, functions, events and mechanics.
 - [docs/TESTING.md](docs/TESTING.md) — coverage thresholds, architecture rules and benchmarks
 - [docs/examples/](docs/examples/README.md) — reference YAML used by the tests as fixtures
 
-The working documents under `docs/` are in Russian for now. The code, the public API, the
-diagnostics and everything this README shows are English.
+The code, the public API, the diagnostics and the documentation are English.
 
 ## License
 
 Quill is licensed under the GNU General Public License v3.0 or later. See [LICENSE](LICENSE).
 Copyright (C) 2026 Roxandi.
+

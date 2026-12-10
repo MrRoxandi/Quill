@@ -83,7 +83,7 @@ class SandboxTest {
             val found = compiling.diagnostics.diagnostics.single()
             // `size(…)` and `empty(…)` are simply not names of the scope.
             val unknown = found.code == DiagnosticCode.EXPR_UNKNOWN_NAME && ("size(" in source || "empty(" in source)
-            val refused = found.code in setOf(DiagnosticCode.EXPR_FORBIDDEN, DiagnosticCode.VALUE_TYPE)
+            val refused = found.code in setOf(DiagnosticCode.EXPR_FORBIDDEN, DiagnosticCode.EXPR_SYNTAX)
             assertTrue(refused || unknown, "$source: $found")
         }
     }

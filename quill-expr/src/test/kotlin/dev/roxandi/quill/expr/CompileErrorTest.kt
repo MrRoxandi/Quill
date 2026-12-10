@@ -80,7 +80,7 @@ class CompileErrorTest {
     }
 
     @Test
-    fun `a malformed expression — a wrong value`() {
+    fun `a malformed expression — QL-EXP-005`() {
         listOf(
             "",
             "   ",
@@ -123,13 +123,13 @@ class CompileErrorTest {
             "light > @",
             "# > 1",
             "online > 1.01s",
-        ).forEach { fails(it, DiagnosticCode.VALUE_TYPE) }
+        ).forEach { fails(it, DiagnosticCode.EXPR_SYNTAX) }
     }
 
     @Test
-    fun `a duration out of range — a wrong value`() {
-        fails("online > 9999999999999999999d", DiagnosticCode.VALUE_TYPE)
-        fails("online > 999999999999999999d", DiagnosticCode.VALUE_TYPE)
+    fun `a duration out of range — QL-EXP-005`() {
+        fails("online > 9999999999999999999d", DiagnosticCode.EXPR_SYNTAX)
+        fails("online > 999999999999999999d", DiagnosticCode.EXPR_SYNTAX)
     }
 
     @Test

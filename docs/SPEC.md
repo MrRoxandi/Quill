@@ -123,14 +123,14 @@ Conditions and formulas are computed by Apache Commons JEXL 3. On top of it — 
 | a duration in an expression (`30s`, `2m`) | a number in the base unit the consumer chose (ticks or ms) |
 | `#name` | `tag('name')` |
 
-  The full JEXL syntax is accepted too. The translation is covered by a golden table "input → JEXL".
-- **R-EXP-02.** The consumer registers variables and functions in `ExprScope` with types: `variable("online", Int)`, `function("players_near", args = [Location, Double], returns = Int)`. Dotted names (`drop.tier`, `announce.precise`) are supported as object variables with declared fields.
+  The full JEXL syntax is accepted too. An expression that neither the shorthand nor JEXL parses is `QL-EXP-005`. The translation is covered by a golden table "input → JEXL".
+- **R-EXP-02.** The consumer registers variables and functions in `ExprScope` with types: `variable("online", Int)`, `function("players_near", args = [Location, Double], returns = Int)`. Dotted names (`drop.tier`, `announce.precise`) are supported as object variables with declared fields. An argument can be limited to a set of names with `ExprScope.allow(function, index, names)`; a value outside it is `QL-EXP-002`.
 - **R-EXP-03.** Sandbox: its own `JexlPermissions` — only facade objects registered by the consumer and the scope functions are visible. `JexlFeatures` turn off loops, assignments, object creation, lambdas, pragmas, imports, `new`. Test: `''.getClass()`, `new('java.io.File','x')`, `x = 1` (in the full syntax), `for(...)`, `while(...)` → `QL-EXP-010`.
 - **R-EXP-04.** Types are checked at compile time against the scope signatures: an unknown name is `QL-EXP-001` with a hint; a wrong number or type of arguments is `QL-EXP-003`; an argument outside the allowed set (the consumer declared an enum) is `QL-EXP-002`. A boolean was expected and the expression gives a number — `QL-EXP-004`.
 - **R-EXP-05.** An expression is compiled once into `CompiledExpr<T>`; the string is not parsed at evaluation time. Evaluation is thread-safe: every call gets its own `ExprContext`.
-- **R-EXP-06.** An evaluation error (division by zero, null) does not throw an exception to the caller: a condition is `false`, a formula is the default value of the field; a warning in the `DiagnosticSink` no more than once a minute per expression (`QL-EXP-020`).
+- **R-EXP-06.** An evaluation error (division by zero, null) does not throw an exception to the caller: a condition is `false`, a formula takes the fallback value the caller passes to `evaluate`; a warning in the `DiagnosticSink` no more than once a minute per expression (`QL-EXP-020`).
 - **R-EXP-07.** `random()` in expressions comes from the context's `RandomSource`.
-- **R-EXP-08.** A list of conditions (`conditions: [a, b]`) is `a && b`; the map `any: [...]` / `all: [...]` / `not: …` holds logical groups. Everything is compiled into one expression.
+- **R-EXP-08.** A list of conditions (`conditions: [a, b]`) is `a && b`; the map `any: [...]` / `all: [...]` / `not: …` holds logical groups. Everything is compiled into one expression. An empty list and an empty `all` are true, an empty `any` is false.
 
 ## 7. Action strings and `on:` blocks (R-ACT)
 
@@ -187,6 +187,7 @@ command{cmd="rg remove manna_{drop.id}"} ~2s
 | `QL-EXP-002` | error | an argument outside the allowed set |
 | `QL-EXP-003` | error | wrong number or type of arguments |
 | `QL-EXP-004` | error | the result type is wrong (a boolean was expected) |
+| `QL-EXP-005` | error | the expression does not parse |
 | `QL-EXP-010` | error | forbidden construct (sandbox) |
 | `QL-EXP-020` | warning | evaluation error (logged no more than once a minute) |
 | `QL-ACT-001` | error | the action string does not parse |

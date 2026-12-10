@@ -74,6 +74,9 @@ public enum class DiagnosticCode(
     /** An expression uses a construct that the sandbox forbids. */
     EXPR_FORBIDDEN("QL-EXP-010", Severity.ERROR),
 
+    /** An expression does not parse. */
+    EXPR_SYNTAX("QL-EXP-005", Severity.ERROR),
+
     /** An expression failed at evaluation; reported at most once a minute per expression. */
     EXPR_EVALUATION("QL-EXP-020", Severity.WARNING),
 

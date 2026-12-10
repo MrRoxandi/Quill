@@ -41,7 +41,7 @@ internal class ExprException(
 internal fun forbidden(what: String): Nothing =
     throw ExprException(DiagnosticCode.EXPR_FORBIDDEN, "not allowed in an expression: $what")
 
-internal fun wrong(message: String): Nothing = throw ExprException(DiagnosticCode.VALUE_TYPE, message)
+internal fun wrong(message: String): Nothing = throw ExprException(DiagnosticCode.EXPR_SYNTAX, message)
 
 internal enum class TokenKind { NUMBER, STRING, TAG, WORD, OPERATOR, END }
 
