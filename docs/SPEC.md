@@ -50,7 +50,7 @@ Consumer (Manna)
 
   A suffix on a key that the parent does not have is warning `QL-CFG-013`, the value is applied as usual.
 - **R-CFG-08.** Layers: the consumer passes an ordered list of layers (`defaults` → templates by `extends` → the file → its own extra layers, for example `worlds/<world>.yml` in MAnimals). Quill applies R-CFG-07 to every layer in order.
-- **R-CFG-09.** Pack patches: `packs/<id>/patches/<category>/<file id>.yml` are applied to a file of another pack by R-CFG-07 after the main merge, in the order of pack `priority` (`pack.yml`), on a tie — by pack id.
+- **R-CFG-09.** Pack patches: `packs/<id>/patches/<category>/<file id>.yml` are applied to a file of another pack by R-CFG-07, in the order of pack `priority` (`pack.yml`), on a tie by pack id. The patch target is written as `<category>/<file>.yml` for a file of the root and as `<pack>/<category>/<file>.yml` for a file of a pack; a first part counts as a pack only when that pack is loaded. A patch is applied as a layer right after the file it patches, so a patched template passes the change to its children.
 
 ## 4. Value types (R-VAL)
 
