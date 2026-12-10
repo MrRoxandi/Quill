@@ -6,6 +6,11 @@ All notable changes to Quill are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `quill-core`: warning `QL-CFG-014` for a parameter that only a descendant (a file with `extends` or a pack
+  patch) declares and that no `${...}` of the chain uses; the hint names the closest parameter (R-CFG-06).
+
 ## [0.1.1] - 2026-12-10
 
 ### Changed

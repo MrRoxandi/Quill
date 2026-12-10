@@ -2,6 +2,7 @@ package dev.roxandi.quill.core
 
 import dev.roxandi.quill.testkit.FixtureLoader
 import dev.roxandi.quill.testkit.GoldenFile
+import dev.roxandi.quill.testkit.shouldHaveDiagnostic
 import dev.roxandi.quill.testkit.shouldHaveNoDiagnostics
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Tag
@@ -230,6 +231,54 @@ class TemplateResolverTest {
 
         error.message shouldBe "parameters expand to too much text"
         error.pos shouldBe SourcePos("things/test.yml", 2, 4)
+    }
+
+    @Test
+    @Tag("R-CFG-06")
+    fun `a parameter only a child declares and nothing uses — QL-CFG-014 with the closest name`() {
+        val templates = templates("bird" to "params: { speed: 1.0 }\nfly: '${'$'}{speed}'")
+
+        checkNotNull(resolve("extends: bird\nparams: { sped: 2.0, color: red }", templates))
+
+        sink.diagnostics.codes() shouldBe listOf("QL-CFG-014", "QL-CFG-014")
+        val typo = sink.diagnostics.shouldHaveDiagnostic("QL-CFG-014", line = 2, column = 11, file = "things/test.yml")
+        typo.severity shouldBe Severity.WARNING
+        typo.message shouldBe "parameter sped is not declared by a template and is never used"
+        typo.hint shouldBe "did you mean \"speed\"?"
+        sink.diagnostics.shouldHaveDiagnostic("QL-CFG-014", line = 2, column = 22).hint shouldBe "check the spelling"
+    }
+
+    @Test
+    @Tag("R-CFG-06")
+    fun `a used child parameter, a template parameter or an abstract file — no QL-CFG-014`() {
+        // The template declares a parameter nobody uses: that is its own default, not a typo.
+        val templates =
+            templates(
+                "bird" to "params: { speed: 1.0, unused: 1 }\nfly: '${'$'}{speed}'",
+                "duck" to "extends: bird\nparams: { extra: 1 }",
+            )
+
+        tree("extends: bird\nparams: { speed: 2.0, color: red }\ncolor: 'is ${'$'}{color}'", templates)
+        tree("extends: duck", templates)
+        checkNotNull(resolve("abstract: true\nextends: bird\nparams: { later: 1 }", templates))
+        checkNotNull(resolve("params: { alone: 1 }"))
+
+        sink.diagnostics.shouldHaveNoDiagnostics()
+    }
+
+    @Test
+    @Tag("R-CFG-06")
+    @Tag("R-CFG-09")
+    fun `a parameter only a pack patch declares and nothing uses — QL-CFG-014 at the patch`() {
+        val patch = PackPatch("mod", 0, "things/box.yml", yaml("params: { colr: blue }", "packs/mod/patches/b.yml"))
+        val applier = PatchApplier(listOf(patch), sink)
+        val resolver = TemplateResolver(mapOf("things" to emptyMap()), patches = applier, values = valueRegistry())
+
+        checkNotNull(resolver.resolve("things", "box", yaml("params: { color: red }\nc: '${'$'}{color}'"), sink))
+
+        val warning = sink.diagnostics.shouldHaveDiagnostic("QL-CFG-014", line = 1, column = 11)
+        warning.pos.file shouldBe "packs/mod/patches/b.yml"
+        warning.hint shouldBe "did you mean \"color\"?"
     }
 
     @Test

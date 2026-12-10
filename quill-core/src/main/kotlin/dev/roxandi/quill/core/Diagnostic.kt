@@ -38,6 +38,9 @@ public enum class DiagnosticCode(
     /** A merge suffix is written on a key that the parent does not have. */
     SUFFIX_WITHOUT_PARENT("QL-CFG-013", Severity.WARNING),
 
+    /** A parameter that only a child declares is used nowhere in the chain: most likely a misspelled name. */
+    UNUSED_PARAM("QL-CFG-014", Severity.WARNING),
+
     /** A key is not known to the schema of its section. */
     UNKNOWN_KEY("QL-CFG-020", Severity.WARNING),
 

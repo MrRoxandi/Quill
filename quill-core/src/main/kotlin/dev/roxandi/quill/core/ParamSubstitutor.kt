@@ -40,20 +40,33 @@ internal class ParamSubstitutor(
 ) {
     private val params = LinkedHashMap<String, RawNode>()
     private val kinds = HashMap<String, Set<Kind>>()
+
+    // Names that a child declares first, and every name referred to: together they show misspellings.
+    private val introduced = LinkedHashMap<String, SourcePos>()
+    private val used = HashSet<String>()
     private var addedNodes = 0
     private var addedChars = 0
     private var overflow = false
 
-    /** A `params:` block; call from the base template to the file, so that a child overrides a name it repeats. */
-    fun declare(block: RawNode) {
+    /**
+     * A `params:` block; call from the base template to the file, so that a child overrides a name it repeats.
+     * [child] tells that the block belongs to the file itself when it extends a template, or to a patch of it.
+     */
+    fun declare(
+        block: RawNode,
+        child: Boolean = false,
+    ) {
         if (block !is MapNode) {
             sink.wrong(block.pos, "params must be a map of names to values")
             return
         }
-        block.entries.values.forEach(::declare)
+        block.entries.values.forEach { declare(it, child) }
     }
 
-    private fun declare(entry: MapEntry) {
+    private fun declare(
+        entry: MapEntry,
+        child: Boolean,
+    ) {
         val name = entry.key.value
         val value = entry.value
         val expected = kinds[name].orEmpty()
@@ -79,9 +92,22 @@ internal class ParamSubstitutor(
             }
 
             else -> {
+                if (child && name !in params) introduced[name] = entry.key.pos
                 params[name] = value
                 if (expected.isEmpty()) kinds[name] = given
             }
+        }
+    }
+
+    /**
+     * Warnings `QL-CFG-014` for the names a child added that nothing refers to: most likely a misspelled parameter of
+     * a template. Call after all layers are substituted.
+     */
+    fun warnUnused() {
+        introduced.filterKeys { it !in used }.forEach { (name, pos) ->
+            val message = "parameter $name is not declared by a template and is never used"
+            val hint = closestMatch(name, (params.keys + used) - name)?.let { "did you mean \"$it\"?" }
+            sink.report(Diagnostic(DiagnosticCode.UNUSED_PARAM, message, pos, hint ?: "check the spelling"))
         }
     }
 
@@ -120,6 +146,7 @@ internal class ParamSubstitutor(
         name: String,
         at: SourcePos,
     ): RawNode? {
+        used += name
         val found = params[name] ?: constants[name]
         return when {
             found == null -> {

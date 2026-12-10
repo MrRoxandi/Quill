@@ -201,6 +201,7 @@ public final class dev/roxandi/quill/core/DiagnosticCode : java/lang/Enum {
 	public static final field TEMPLATE_NOT_FOUND Ldev/roxandi/quill/core/DiagnosticCode;
 	public static final field UNKNOWN_KEY Ldev/roxandi/quill/core/DiagnosticCode;
 	public static final field UNKNOWN_PARAM Ldev/roxandi/quill/core/DiagnosticCode;
+	public static final field UNUSED_PARAM Ldev/roxandi/quill/core/DiagnosticCode;
 	public static final field VALUE_TYPE Ldev/roxandi/quill/core/DiagnosticCode;
 	public static final field YAML_SYNTAX Ldev/roxandi/quill/core/DiagnosticCode;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;

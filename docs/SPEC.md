@@ -36,7 +36,7 @@ Consumer (a plugin)
 
 - **R-CFG-04.** `extends: [a, b]` is applied left to right, on matching keys the last one wins; then the file itself. A reference is an id in the same category. A cycle is `QL-CFG-010` with the cycle path; an unknown template is `QL-CFG-012`.
 - **R-CFG-05.** `abstract: true` marks a template: it is compiled only as part of its descendants and does not get into the consumer's object lists.
-- **R-CFG-06.** `params:` of a template declare parameters with default values; a descendant sets its own `params` (merge by keys). Substitution `${name}` works in any string value and as a whole node value (`lock: ${lock}` takes the type of the parameter value). An unknown `${…}` is `QL-CFG-011`. The type of a parameter is inferred from the default value; a mismatch is `QL-CFG-021`. Constants `${name}` are also taken from the consumer's constants map (for example, `config.yml → constants`); a template parameter overrides a constant.
+- **R-CFG-06.** `params:` of a template declare parameters with default values; a descendant sets its own `params` (merge by keys). Substitution `${name}` works in any string value and as a whole node value (`lock: ${lock}` takes the type of the parameter value). An unknown `${…}` is `QL-CFG-011`. The type of a parameter is inferred from the default value; a mismatch is `QL-CFG-021`. Constants `${name}` are also taken from the consumer's constants map (for example, `config.yml → constants`); a template parameter overrides a constant. A parameter that only a descendant declares (the compiled file when it has `extends`, or a pack patch of that file) and that no `${…}` of the chain uses is warning `QL-CFG-014` at its name — most likely a misspelled parameter of a template; the hint names the closest declared or used parameter. A parameter that a template of the chain (or a patch of a template) declares is a default and is never this warning, used or not; neither is one of a file without `extends`. An `abstract: true` file gets no such warning, since its descendants may be the ones that use it.
 - **R-CFG-07.** Merging: maps go deep; lists and scalars are replaced. Key suffixes:
 
 | Entry | Result |
@@ -177,6 +177,7 @@ command{cmd="rg remove demo_{drop.id}"} ~2s
 | `QL-CFG-011` | error | unknown `${param}` |
 | `QL-CFG-012` | error | a template from `extends` is not found |
 | `QL-CFG-013` | warning | a merge suffix on a key that the parent does not have |
+| `QL-CFG-014` | warning | a parameter that only a descendant declares is never used (probably a typo) |
 | `QL-CFG-020` | warning | unknown key (with a hint) |
 | `QL-CFG-021` | error | wrong type or entry of a value |
 | `QL-CFG-022` | error | required key is missing |
