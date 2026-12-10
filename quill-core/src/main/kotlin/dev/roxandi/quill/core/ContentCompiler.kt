@@ -113,7 +113,7 @@ public class ContentCompiler(
             null
         } else {
             val layers = resolved.layers + extraLayers(file.category, file.id)
-            val merged = LayerStack.merge(layers, sink)
+            val merged = LayerStack.merge(layers, sink, schemas.values)
             CompiledObject(file.category, file.id, file.pack, validator.validate(file.category, merged))
         }
     }

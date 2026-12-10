@@ -242,6 +242,8 @@ public final class dev/roxandi/quill/core/JsonSchemaExporter {
 public final class dev/roxandi/quill/core/LayerStack {
 	public static final field INSTANCE Ldev/roxandi/quill/core/LayerStack;
 	public final fun merge (Ljava/util/List;Ldev/roxandi/quill/core/DiagnosticSink;)Ldev/roxandi/quill/core/MapNode;
+	public final fun merge (Ljava/util/List;Ldev/roxandi/quill/core/DiagnosticSink;Ldev/roxandi/quill/core/value/ValueRegistry;)Ldev/roxandi/quill/core/MapNode;
+	public static synthetic fun merge$default (Ldev/roxandi/quill/core/LayerStack;Ljava/util/List;Ldev/roxandi/quill/core/DiagnosticSink;Ldev/roxandi/quill/core/value/ValueRegistry;ILjava/lang/Object;)Ldev/roxandi/quill/core/MapNode;
 }
 
 public final class dev/roxandi/quill/core/ListNode : dev/roxandi/quill/core/RawNode {
@@ -308,6 +310,8 @@ public final class dev/roxandi/quill/core/MapOf : dev/roxandi/quill/core/SchemaT
 
 public final class dev/roxandi/quill/core/Merger {
 	public fun <init> (Ldev/roxandi/quill/core/DiagnosticSink;)V
+	public fun <init> (Ldev/roxandi/quill/core/DiagnosticSink;Ldev/roxandi/quill/core/value/ValueRegistry;)V
+	public synthetic fun <init> (Ldev/roxandi/quill/core/DiagnosticSink;Ldev/roxandi/quill/core/value/ValueRegistry;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun merge (Ldev/roxandi/quill/core/MapNode;Ldev/roxandi/quill/core/MapNode;)Ldev/roxandi/quill/core/MapNode;
 }
 
