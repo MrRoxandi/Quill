@@ -3,7 +3,7 @@ name: values
 samples:
   duration: [20t, 30s, 1h30m, 2d]
   rate: [6/s, 4/h]
-  ratio: 6/4b              # единица b регистрируется тестом
+  ratio: 6/4b              # unit b is registered by the test
   range: [0.8s..2.5s, 3..6]
   distribution: ["normal(1.0, 0.1)", "uniform(2, 5)", "weighted{a: 3, b: 1}"]
   chance: [0.05, 5%]

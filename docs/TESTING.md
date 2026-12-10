@@ -1,31 +1,31 @@
-# Тесты и покрытие Quill
+# Quill tests and coverage
 
-Библиотеку используют несколько плагинов, поэтому порог высокий везде: ошибка в слиянии или песочнице ломает всех потребителей сразу.
+Several plugins use the library, so the threshold is high everywhere: an error in merging or in the sandbox breaks every consumer at once.
 
-## 1. Инструменты
+## 1. Tools
 
-| Что         | Библиотека                          |
-| ----------- | ----------------------------------- |
-| Фреймворк   | JUnit 5, теги `@Tag("R-…")`         |
-| Проверки    | Kotest assertions                   |
-| Свойства    | детерминированные циклы по зафиксированным значениям (`SeededRandom`) |
-| Архитектура | сканирование исходников (`quill-architecture-tests`) |
-| Покрытие    | Kover, `koverVerify` по модулям     |
-| Бенчмарки   | JMH (`me.champeau.jmh`)             |
-| API         | binary-compatibility-validator      |
-| Golden      | `GoldenFile` из `quill-testkit`     |
+| What         | Library                          |
+| ------------ | -------------------------------- |
+| Framework    | JUnit 5, tags `@Tag("R-…")`      |
+| Checks       | Kotest assertions                |
+| Properties   | deterministic loops over fixed values (`SeededRandom`) |
+| Architecture | source scanning (`quill-architecture-tests`) |
+| Coverage     | Kover, `koverVerify` per module  |
+| Benchmarks   | JMH (`me.champeau.jmh`)          |
+| API          | binary-compatibility-validator   |
+| Golden       | `GoldenFile` from `quill-testkit` |
 
-MockK не нужен: у библиотеки нет чужих API.
+MockK is not needed: the library has no third-party APIs.
 
-## 2. Пороги (line / branch, %)
+## 2. Thresholds (line / branch, %)
 
-| Модуль                                         | Порог                                                        |
+| Module                                         | Threshold                                                    |
 | ---------------------------------------------- | ------------------------------------------------------------ |
 | `quill-core`                                   | **95 / 90**                                                  |
 | `quill-expr`                                   | **95 / 90**                                                  |
 | `quill-actions`                                | **95 / 90**                                                  |
-| `quill-testkit`                                | 80 / 70 (тестируется, потому что его используют потребители) |
-| `quill-architecture-tests`, `quill-benchmarks` | исключены                                                    |
+| `quill-testkit`                                | 80 / 70 (it is tested because consumers use it)              |
+| `quill-architecture-tests`, `quill-benchmarks` | excluded                                                     |
 
 ```toml
 [default]
@@ -40,50 +40,50 @@ branch = 70
 modules = ["quill-architecture-tests", "quill-benchmarks"]
 ```
 
-Порог поднимать можно в любом PR, опускать — только с одобрения человека.
+The threshold can be raised in any PR, lowered only with a human's approval.
 
-## 3. Уровни тестов
+## 3. Test levels
 
-| Уровень     | Правила                                                                                                            |
+| Level       | Rules                                                                                                              |
 | ----------- | ------------------------------------------------------------------------------------------------------------------ |
-| Unit        | Без реального времени и случайности. Имя: `` `условие — результат` ``. Правило → `@Tag`                            |
-| Свойства    | Круговой разбор значений (R-VAL-01), ассоциативность слияния независимых ключей, детерминизм `RandomSource.fork`   |
-| Golden      | Итоговые деревья примеров после слияния (JSON), перевод короткой записи в JEXL, JSON Schema, разбор строк действий |
-| Потоки      | Выражения и `ActionRuntime` из нескольких потоков с разными контекстами                                            |
-| Диагностики | Каждый код из `SPEC.md` §9 имеет хотя бы один тест с точной позицией (файл, строка, колонка)                       |
+| Unit        | No real time and randomness. Name: `` `condition — result` ``. Rule → `@Tag`                                        |
+| Properties  | round-trip parsing of values (R-VAL-01), associativity of merging independent keys, determinism of `RandomSource.fork` |
+| Golden      | the resulting trees of the examples after merging (JSON), shorthand translation to JEXL, JSON Schema, parsing of action strings |
+| Threads     | expressions and `ActionRuntime` from several threads with different contexts                                       |
+| Diagnostics | every code of `SPEC.md` §9 has at least one test with an exact position (file, line, column)                        |
 
-## 4. Как считается покрытие
+## 4. How coverage is counted
 
 ```bash
 ./gradlew koverVerify
 ./gradlew koverHtmlReport
 ```
 
-`checkCoverageConfig` падает, если модуль из `settings.gradle.kts` не имеет тестов и не исключён.
+`checkCoverageConfig` fails if a module from `settings.gradle.kts` has no tests and is not excluded.
 
-## 5. Архитектурные тесты (Konsist)
+## 5. Architecture tests (Konsist)
 
-1. Нигде нет `org.bukkit.*`, `io.papermc.*`, `net.kyori.*`, `net.minecraft.*`, `com.mojang.*`.
-2. `quill-core` не импортирует `quill-expr` и `quill-actions`; `quill-expr` не импортирует `quill-actions`.
-3. `org.apache.commons.jexl3` — только в `quill-expr`; `org.snakeyaml.engine` — только в `quill-core`.
-4. Часы и случайность — только в реализациях `Clock` и `RandomSource`.
-5. Публичные классы имеют KDoc.
-6. Нет изменяемых глобальных `object`.
-7. Каждый код `QL-…`, упомянутый в коде, есть в `docs/SPEC.md` §9 (тест читает файл); обратная проверка — что каждый код таблицы используется в коде — включается вместе с первыми диагностиками в L-04.
+1. `org.bukkit.*`, `io.papermc.*`, `net.kyori.*`, `net.minecraft.*`, `com.mojang.*` appear nowhere.
+2. `quill-core` does not import `quill-expr` and `quill-actions`; `quill-expr` does not import `quill-actions`.
+3. `org.apache.commons.jexl3` only in `quill-expr`; `org.snakeyaml.engine` only in `quill-core`.
+4. Time and randomness only in the `Clock` and `RandomSource` implementations.
+5. Public classes have KDoc.
+6. No mutable global `object`s.
+7. Every `QL-…` code mentioned in the code is in `docs/SPEC.md` §9 (the test reads the file); the reverse check — that every code of the table is used in the code — is turned on together with the first diagnostics in L-04.
 
-## 6. Бенчмарки (базовая линия заполняется в L-10)
+## 6. Benchmarks (the baseline is filled in L-10)
 
-| Бенчмарк                                                  | Цель     |
+| Benchmark                                                 | Target   |
 | --------------------------------------------------------- | -------- |
-| Вычисление простого условия (`online >= 10 && tps >= 18`) | < 1 мкс  |
-| Компиляция 200 файлов примеров со слиянием                | < 300 мс |
-| Разбор 1000 строк действий                                | < 50 мс  |
-| `CronExpr.next`                                           | < 5 мкс  |
+| Evaluating a simple condition (`online >= 10 && tps >= 18`) | < 1 µs   |
+| Compiling 200 example files with merging                  | < 300 ms |
+| Parsing 1000 action strings                               | < 50 ms  |
+| `CronExpr.next`                                           | < 5 µs   |
 
-Ночной прогон падает при ухудшении больше чем на 20 % от базовой линии.
+The nightly run fails on a regression of more than 20 % from the baseline.
 
 ## 7. CI
 
-1. `./gradlew build` (detekt, ktlint, тесты, `koverVerify`, архитектурные тесты, `apiCheck` после L-10).
-2. Kover XML → комментарий в PR.
-3. Ночью: JMH и сравнение с базовой линией.
+1. `./gradlew build` (detekt, ktlint, tests, `koverVerify`, architecture tests, `apiCheck` after L-10).
+2. Kover XML → a comment in the PR.
+3. At night: JMH and a comparison with the baseline.

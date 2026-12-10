@@ -1,10 +1,10 @@
 config-version: 1
 extends: [templates/base, templates/loud]
 params: { lock: 90s, label: box }
-size: "*1.5"            # 20 (из loud) * 1.5 = 30
+size: "*1.5"            # 20 (from loud) * 1.5 = 30
 tags+: [delta]
 tags-: [beta]
-meta!: { shape: circle }  # color из base удалён
+meta!: { shape: circle }  # color from base is removed
 weights:
   common: 60
   rare: "=online > 25 ? 10 : 0"
@@ -16,4 +16,4 @@ on:
         - say{text=one}
         - delay{t=2s}
         - say{text=two}
-  finish: ~                 # удалить унаследованный обработчик
+  finish: ~                 # delete the inherited handler

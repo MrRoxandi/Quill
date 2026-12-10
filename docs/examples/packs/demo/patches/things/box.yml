@@ -1,2 +1,2 @@
-size: "+5"     # 30 + 5 = 35 после основного слияния
+size: "+5"     # 30 + 5 = 35 after the main merge
 tags+: [from_pack]
