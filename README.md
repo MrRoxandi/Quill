@@ -12,6 +12,7 @@
 <p align="center">
   <a href="https://github.com/MrRoxandi/Quill/actions/workflows/build.yml"><img alt="Build" src="https://github.com/MrRoxandi/Quill/actions/workflows/build.yml/badge.svg"></a>
   <a href="https://github.com/MrRoxandi/Quill/releases"><img alt="Release" src="https://img.shields.io/github/v/release/MrRoxandi/Quill"></a>
+  <a href="https://central.sonatype.com/namespace/io.github.mrroxandi.quill"><img alt="Maven Central" src="https://img.shields.io/maven-central/v/io.github.mrroxandi.quill/quill-core"></a>
   <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/license-GPL--3.0--or--later-blue"></a>
   <img alt="Kotlin" src="https://img.shields.io/badge/Kotlin-2.4-7F52FF">
   <img alt="Java" src="https://img.shields.io/badge/Java-21-orange">
@@ -91,32 +92,14 @@ The full set of rules is in [docs/SPEC.md](docs/SPEC.md); more examples are in
 
 ## Using Quill
 
-Releases are published to [GitHub Packages](https://github.com/MrRoxandi/Quill/packages). GitHub asks
-for credentials even for a public package: the settings below read `GITHUB_ACTOR` and `GITHUB_TOKEN` from
-the environment, and the token needs the `read:packages` scope.
-
-```kotlin
-// settings.gradle.kts
-dependencyResolutionManagement {
-    repositories {
-        mavenCentral()
-        maven("https://maven.pkg.github.com/MrRoxandi/Quill") {
-            name = "GitHubPackages"
-            credentials {
-                username = System.getenv("GITHUB_ACTOR")
-                password = System.getenv("GITHUB_TOKEN")
-            }
-        }
-    }
-}
-```
+Releases are published to Maven Central, so no extra repository is needed:
 
 ```kotlin
 dependencies {
-    implementation("dev.roxandi.quill:quill-core:0.1.0")    // YAML, sources, value types, schemas
-    implementation("dev.roxandi.quill:quill-expr:0.1.0")    // JEXL expressions
-    implementation("dev.roxandi.quill:quill-actions:0.1.0") // action strings and `on:` blocks
-    testImplementation("dev.roxandi.quill:quill-testkit:0.1.0")
+    implementation("io.github.mrroxandi.quill:quill-core:0.1.1")    // YAML, sources, value types, schemas
+    implementation("io.github.mrroxandi.quill:quill-expr:0.1.1")    // JEXL expressions
+    implementation("io.github.mrroxandi.quill:quill-actions:0.1.1") // action strings and `on:` blocks
+    testImplementation("io.github.mrroxandi.quill:quill-testkit:0.1.1")
 }
 ```
 

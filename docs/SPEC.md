@@ -215,6 +215,6 @@ The library does not format diagnostics: neither ANSI nor MiniMessage. `Diagnost
 | Tests: JUnit 5, Kotest (assertions, property), Konsist, JMH | test | — |
 | Build: Kotlin Gradle plugin, Kover, detekt, ktlint-gradle, binary-compatibility-validator, `maven-publish`, `me.champeau.jmh` | build | — |
 
-- Group `dev.roxandi.quill`, artifacts `quill-core`, `quill-expr`, `quill-actions`, `quill-testkit`. The version is SemVer; before 1.0 a minor version may break the API with an entry in `CHANGELOG.md`.
+- Group `io.github.mrroxandi.quill` (Maven Central and GitHub Packages; the Kotlin packages stay `dev.roxandi.quill.*`), artifacts `quill-core`, `quill-expr`, `quill-actions`, `quill-testkit`. The version is SemVer; before 1.0 a minor version may break the API with an entry in `CHANGELOG.md`.
 - `explicitApi()`, `allWarningsAsErrors`, toolchain 21, `-Xjsr305=strict`.
-- Publishing: `publishToMavenLocal` always; releases go to GitHub Packages (`https://maven.pkg.github.com/MrRoxandi/Quill`) from a `v*` tag. Publication to Maven Central is not set up yet: it needs the Central Portal and a signing key.
+- Publishing: `publishToMavenLocal` always; a `v*` tag publishes signed artifacts to Maven Central through the Central Portal and to GitHub Packages (`https://maven.pkg.github.com/MrRoxandi/Quill`).

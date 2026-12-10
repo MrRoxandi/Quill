@@ -8,6 +8,7 @@ dependencies {
         val plugin = it.get()
         implementation("${plugin.pluginId}:${plugin.pluginId}.gradle.plugin:${plugin.version}")
     }
+    implementation("com.vanniktech:gradle-maven-publish-plugin:${libs.versions.mavenPublish.get()}")
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.platform.launcher)
 }

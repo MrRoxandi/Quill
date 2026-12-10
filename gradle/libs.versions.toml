@@ -13,6 +13,7 @@ ktlintplugin = "15.0.0"
 ktlintEngine = "1.8.0"
 # Alpha on purpose: stable detekt 1.23 cannot run on Java 25.
 detekt = "2.0.0-alpha.7"
+mavenPublish = "0.37.0"
 
 [libraries]
 snakeyaml-engine = { module = "org.snakeyaml:snakeyaml-engine", version.ref = "snakeyaml-engine" }
@@ -30,4 +31,5 @@ binaryCompatibility = { id = "org.jetbrains.kotlinx.binary-compatibility-validat
 ktlint = { id = "org.jlleitschuh.gradle.ktlint", version.ref = "ktlintplugin" }
 detekt = { id = "dev.detekt", version.ref = "detekt" }
 jmh = { id = "me.champeau.jmh", version.ref = "jmh" }
+maven-publish = { id = "com.vanniktech.maven.publish", version.ref = "mavenPublish" }
 

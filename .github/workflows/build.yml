@@ -78,6 +78,6 @@ jobs:
           ./gradlew publishToMavenLocal --stacktrace
           version=$(sed -n 's/^quillVersion=//p' gradle.properties)
           for module in quill-core quill-expr quill-actions quill-testkit; do
-            test -f ~/.m2/repository/dev/roxandi/quill/$module/$version/$module-$version.pom \
+            test -f ~/.m2/repository/io/github/mrroxandi/quill/$module/$version/$module-$version.pom \
               || { echo "::error::$module POM is missing"; exit 1; }
           done

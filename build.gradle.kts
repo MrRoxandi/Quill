@@ -4,6 +4,6 @@ plugins {
 }
 
 allprojects {
-    group = "dev.roxandi.quill"
+    group = "io.github.mrroxandi.quill"
     version = providers.gradleProperty("quillVersion").get()
 }

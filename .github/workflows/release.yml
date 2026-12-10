@@ -1,4 +1,4 @@
-# On a v* tag: the four libraries to GitHub Packages and a GitHub release.
+# On a v* tag: the four libraries to Maven Central and GitHub Packages, and a GitHub release.
 # Before the first tag: bump quillVersion in gradle.properties to the tag without the v.
 name: release
 
@@ -37,7 +37,11 @@ jobs:
         env:
           GITHUB_ACTOR: ${{ github.actor }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: ./gradlew publish --stacktrace
+          ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+          ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.SIGNING_KEY }}
+          ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.SIGNING_KEY_PASSWORD }}
+        run: ./gradlew publishAllPublicationsToGitHubPackagesRepository publishToMavenCentral --no-configuration-cache --stacktrace
 
       - name: GitHub release
         env:
