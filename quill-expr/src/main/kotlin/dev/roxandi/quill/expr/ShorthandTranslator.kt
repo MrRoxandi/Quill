@@ -417,7 +417,9 @@ private class Parser(
     // Ids of the game are compared without the `minecraft:` namespace.
     private fun textValue(value: String) = quoted(value.removePrefix("minecraft:"))
 
-    private fun quoted(value: String) = Term(ExprType.TEXT, "'$value'")
+    // A quote in the text must not close the JEXL literal: that would be an injection of the expression.
+    private fun quoted(value: String) =
+        Term(ExprType.TEXT, "'" + value.replace("\\", "\\\\").replace("'", "\\'") + "'")
 
     private fun tag(name: String) = Term(ExprType.TAG, "tag('$name')", "'#$name'")
 
