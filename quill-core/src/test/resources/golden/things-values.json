@@ -1,0 +1,59 @@
+{
+  "config-version": 1,
+  "name": "values",
+  "samples": {
+    "duration": [
+      "20t",
+      "30s",
+      "1h30m",
+      "2d"
+    ],
+    "rate": [
+      "6/s",
+      "4/h"
+    ],
+    "ratio": "6/4b",
+    "range": [
+      "0.8s..2.5s",
+      "3..6"
+    ],
+    "distribution": [
+      "normal(1.0, 0.1)",
+      "uniform(2, 5)",
+      "weighted{a: 3, b: 1}"
+    ],
+    "chance": [
+      0.05,
+      "5%"
+    ],
+    "id": [
+      "minecraft:barrel",
+      "roseloot:dungeon_rare",
+      "plain"
+    ],
+    "tag": "#demo:open",
+    "color": [
+      "#ff9f1a",
+      "#80ff9f1a",
+      "gold"
+    ],
+    "time": "18:00",
+    "window": [
+      "18:00-23:30",
+      "22:00-02:00"
+    ],
+    "day": "SAT",
+    "cron": [
+      "0 18 * * FRI",
+      "*/15 9-17 * * MON-FRI",
+      "0 0 1 JAN *"
+    ],
+    "formula": "=clamp(online / 10, 0, 1)",
+    "strings_not_bools": [
+      "on",
+      "off",
+      "yes",
+      "no"
+    ]
+  }
+}

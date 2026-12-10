@@ -1,0 +1,23 @@
+{
+  "config-version": 1,
+  "name": "Thing crate",
+  "lock": "60s",
+  "size": 10,
+  "tags": [
+    "alpha",
+    "beta",
+    "gamma"
+  ],
+  "meta": {
+    "color": "#c8a24a",
+    "shape": "square"
+  },
+  "on": {
+    "start": [
+      "say{text=\"start crate\"}"
+    ],
+    "finish": [
+      "say{text=bye}"
+    ]
+  }
+}
