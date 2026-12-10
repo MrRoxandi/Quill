@@ -419,8 +419,10 @@ private class Parser(
     private fun textValue(value: String) = quoted(value.removePrefix("minecraft:"))
 
     // A quote in the text must not close the JEXL literal: that would be an injection of the expression.
-    private fun quoted(value: String) =
-        Term(ExprType.TEXT, "'" + value.replace("\\", "\\\\").replace("'", "\\'") + "'")
+    private fun quoted(value: String): Term {
+        val escaped = value.replace("\\", "\\\\").replace("'", "\\'")
+        return Term(ExprType.TEXT, "'$escaped'")
+    }
 
     private fun tag(name: String) = Term(ExprType.TAG, "tag('$name')", "'#$name'")
 
