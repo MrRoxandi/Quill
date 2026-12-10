@@ -2,8 +2,7 @@
 
 All notable changes to Quill are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
-[semantic versioning](https://semver.org/spec/v2.0.0.html). Before 1.0 a minor version may break
-the API, and every such change is listed here.
+[semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
@@ -32,8 +31,7 @@ the API, and every such change is listed here.
   and diagnostic codes known to `docs/SPEC.md` §9.
 - Repository scaffolding: six Gradle modules, build-logic with the `quill.kotlin`, `quill.test`,
   `quill.publish` and `quill.coverage` convention plugins, detekt and ktlint.
-- `LICENSE` (GPL-3.0-or-later), README, changelog, editor configuration and the contribution
-  rules of the repository.
+- `LICENSE` (GPL-3.0-or-later), README, changelog and editor configuration.
 - Coverage thresholds per module in `gradle/coverage-thresholds.toml`, read by the build; the
   `checkCoverageConfig` task fails when a module has no tests.
 - GitHub Actions: lint, tests, architecture tests, coverage with a pull-request comment, build,
@@ -42,6 +40,14 @@ the API, and every such change is listed here.
   `quill-actions` and `quill-testkit`, checked by `apiCheck` in `build`.
 - Releases to GitHub Packages and a `release` workflow that runs on a `v*` tag: version check, build,
   publish and a GitHub release with the notes of this file.
+- JMH benchmarks for the four targets of `docs/TESTING.md` §6, a baseline in
+  `quill-benchmarks/baseline.json` and a nightly workflow that fails on a regression of more than 20 %.
+- Diagnostics for content that used to be skipped or crash the load: an empty key, an unreadable
+  file (`QL-CFG-001`), a second pack with an id already in use (`QL-CFG-041`) and a pack patch that
+  matches no file (`QL-CFG-042`).
+- A limit of 10 000 actions per action list with every `repeat` unrolled (`QL-ACT-001`).
+- Registration checks: a schema default its type does not accept, and two config migrations from
+  the same version, are refused.
 
 [Unreleased]: https://github.com/MrRoxandi/Quill/compare/v0.1.0...HEAD
 [0.1.0]: https://github.com/MrRoxandi/Quill/releases/tag/v0.1.0
