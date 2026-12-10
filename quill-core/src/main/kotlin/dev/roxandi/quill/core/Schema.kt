@@ -202,6 +202,10 @@ public class SchemaScope internal constructor(
         name: String,
         field: SchemaField,
     ) {
+        field.default?.let { default ->
+            val problem = defaultProblem(field.type, default)
+            require(problem == null) { "the default of the key \"$name\" is not valid: $problem" }
+        }
         require(declared.put(name, field) == null) { "the key \"$name\" is declared twice" }
     }
 }
