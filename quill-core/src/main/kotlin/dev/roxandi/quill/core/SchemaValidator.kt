@@ -278,7 +278,8 @@ internal fun defaultProblem(
         }
 
         is ChoiceOf -> {
-            if (default.toString() in type.options) null else "expected one of ${type.options.joinToString()}, got $default"
+            val options = type.options.joinToString()
+            if (default.toString() in type.options) null else "expected one of $options, got $default"
         }
 
         else -> {

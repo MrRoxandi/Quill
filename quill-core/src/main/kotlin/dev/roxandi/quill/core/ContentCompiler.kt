@@ -144,6 +144,7 @@ public class ContentCompiler(
         return PatchApplier(patches, sink, source.packs.map { it.id }.toSet())
     }
 
+    @Suppress("ReturnCount")
     private fun patchOf(
         pack: PackInfo,
         dir: Path,

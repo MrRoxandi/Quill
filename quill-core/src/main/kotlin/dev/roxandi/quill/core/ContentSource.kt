@@ -113,11 +113,7 @@ public class ContentSource(
                     .sorted()
                     .mapNotNull(::readPack)
             }
-        return withUniqueIds(packs)
-    }
-
-    /** Keeps the first pack of every id; a later pack with the same id is not loaded (QL-CFG-041). */
-    private fun withUniqueIds(packs: List<FoundPack>): List<FoundPack> {
+        // Keeps the first pack of every id; a later pack with the same id is not loaded (QL-CFG-041).
         val ids = HashSet<String>()
         return packs.filter { pack ->
             ids.add(pack.info.id).also { fresh ->
@@ -131,9 +127,8 @@ public class ContentSource(
 
     private fun readPack(dir: Path): FoundPack? {
         val file = dir.resolve(PACK_FILE)
-        if (!file.isRegularFile()) return null
         val path = "$packsDir/${dir.name}/$PACK_FILE"
-        val text = readOrReport(file, path, sink) ?: return null
+        val text = file.takeIf { it.isRegularFile() }?.let { readOrReport(it, path, sink) } ?: return null
         val result = YamlLoader.load(path, text)
         sink.report(result.diagnostics)
         val broken = result.diagnostics.any { it.severity == Severity.ERROR }
@@ -264,7 +259,8 @@ public class ContentSource(
                 .mapNotNull { file ->
                     val relative = dir.relativize(file).invariantSeparatorsPathString
                     val path = prefix + category.dir + "/" + relative
-                    readFile(category, pack, file, path, relative.removeSuffix("." + file.extension))
+                    val text = readOrReport(file, path, sink) ?: return@mapNotNull null
+                    readFile(category, pack, text, path, relative.removeSuffix("." + file.extension))
                 }
         }
     }
@@ -272,11 +268,10 @@ public class ContentSource(
     private fun readFile(
         category: Category,
         pack: String?,
-        file: Path,
+        text: String,
         path: String,
         local: String,
     ): ContentFile? {
-        val text = readOrReport(file, path, sink) ?: return null
         val result = YamlLoader.load(path, text)
         sink.report(result.diagnostics)
         val id = if (pack == null) local else "$pack:$local"

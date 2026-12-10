@@ -214,7 +214,13 @@ class ContentCompilerTest {
     fun `an empty key — an unknown key diagnostic, never an exception`(
         @TempDir root: Path,
     ) {
-        root.content("things/box.yml", "\"\": 1\nname: box")
+        root.content(
+            "things/box.yml",
+            """
+            "": 1
+            name: box
+            """.trimIndent(),
+        )
 
         val result = ContentCompiler(thingsRegistry()).compile(ContentSource(root, THINGS_CATEGORIES))
 
