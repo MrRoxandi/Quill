@@ -15,6 +15,8 @@
 
 Зависимости: `quill-expr` → `quill-core`; `quill-actions` → `quill-core`, `quill-expr`; `quill-testkit` → все три.
 
+`Clock` — единственный источник времени: `nowMillis`, `zone`, `ticks`; тик — 50 мс (`MILLIS_PER_TICK`), 20 тиков в секунду, другая частота у потребителя — своя реализация `Clock`. `RandomSource` — единственный источник случайности: `nextDouble()`, `nextInt(bound)` равномерно в `[0, bound)`, `fork(key: Long)` даёт поток, зависящий только от seed и ключа, не от предыдущих бросков.
+
 ```text
 Потребитель (Manna)
   ├─ регистрирует категории: drops/, loot/, schedules/ …        → ContentCompiler
@@ -27,8 +29,8 @@
 ## 2. Источники и YAML (R-CFG-01…03)
 
 - **R-CFG-01.** Парсер — snakeyaml-engine (YAML 1.2). `on`, `yes`, `no`, `off` — строки, не boolean. Каждый узел `RawNode` (`MapNode`, `ListNode`, `ScalarNode`) хранит `SourcePos(file, line, column)`; строки и колонки с 1.
-- **R-CFG-02.** `ContentSource` — дерево файлов: корневая папка плагина и папки паков. Потребитель регистрирует `Category(name = "drops", dir = "drops")`. Id файла = путь от корня категории без расширения, разделитель `/`: `drops/templates/sky_crate.yml` → `templates/sky_crate`. Ключ `id:` внутри необязателен; если есть и не совпадает — `QL-CFG-002`.
-- **R-CFG-03.** Файл пака получает префикс пака: `packs/winter/drops/frost.yml` → `winter:frost`. Ссылки без префикса ищутся сначала в своём паке, потом в корне.
+- **R-CFG-02.** `ContentSource` — дерево файлов: корневая папка плагина и папки паков. Потребитель регистрирует `Category(name = "drops", dir = "drops")`. Id файла = путь от корня категории без расширения, разделитель `/`: `drops/templates/sky_crate.yml` → `templates/sky_crate`. Ключ `id:` внутри необязателен; допускается локальная запись (`frost`) и запись с префиксом пака (`winter:frost`), расхождение с путём — `QL-CFG-002`. Пак описывается `pack.yml`: `id` (по умолчанию — имя папки пака), `priority` (целое, по умолчанию 0), `requires` (список id паков). Пустой `pack.yml` — пак со значениями по умолчанию; неверный `pack.yml` (не карта, `priority` не целое, `requires` не список строк) — `QL-CFG-041`, пак не загружается.
+- **R-CFG-03.** Файл пака получает префикс пака: `packs/winter/drops/frost.yml` → `winter:frost`. Ссылки без префикса ищутся сначала в своём паке, потом в корне. Цепочка `requires` разрешается независимо от порядка папок; цикл или отсутствующий пак оставляют пак незагруженным — `QL-CFG-040` на ключе `requires`.
 
 ## 3. Шаблоны и слияние (R-CFG-04…09)
 
@@ -175,6 +177,7 @@ command{cmd="rg remove manna_{drop.id}"} ~2s
 | `QL-CFG-024` | error | неверное cron-выражение |
 | `QL-CFG-030` | warning | ключ требует недоступную фичу (плагина нет) |
 | `QL-CFG-040` | error | пак не загружен: не выполнено `requires` |
+| `QL-CFG-041` | error | `pack.yml` неверен: пак не загружен |
 | `QL-CFG-050` | error | миграция конфига упала (файл не изменён) |
 | `QL-EXP-001` | error | неизвестная функция или переменная |
 | `QL-EXP-002` | error | аргумент вне допустимого набора |
@@ -190,6 +193,8 @@ command{cmd="rg remove manna_{drop.id}"} ~2s
 | `QL-ACT-020` | warning | механика бросила исключение при выполнении |
 
 `Diagnostic(severity, code, message, pos, hint)`; `message` и `hint` — на английском, потребитель может перевести по коду. Новый код — в эту таблицу в том же PR.
+
+Библиотека диагностику не форматирует: ни ANSI, ни MiniMessage. `Diagnostic` — данные, вывод — дело потребителя.
 
 ## 10. Белый список библиотек и сборка
 

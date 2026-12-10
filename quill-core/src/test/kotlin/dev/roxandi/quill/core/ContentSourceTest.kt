@@ -125,13 +125,47 @@ class ContentSourceTest {
         root.file("packs/zeta/pack.yml", "priority: 1")
         root.file("packs/alpha/pack.yml", "id: alpha\npriority: 1")
         root.file("packs/top/pack.yml", "id: top\npriority: 5")
-        root.file("packs/odd/pack.yml", "priority: high\nrequires: two")
         root.file("packs/silent/things/a.yml", "a: 1")
 
         val source = ContentSource(root, THINGS)
 
-        source.packs shouldBe listOf(PackInfo("odd"), PackInfo("alpha", 1), PackInfo("zeta", 1), PackInfo("top", 5))
+        source.sink.diagnostics.shouldHaveNoDiagnostics()
+        source.packs shouldBe listOf(PackInfo("alpha", 1), PackInfo("zeta", 1), PackInfo("top", 5))
         source.files shouldBe emptyList()
+    }
+
+    @Test
+    fun `an invalid pack yml is QL-CFG-041 and the pack is not loaded`(
+        @TempDir root: Path,
+    ) {
+        root.file("packs/high/pack.yml", "priority: high")
+        root.file("packs/scalar/pack.yml", "requires: two")
+        root.file("packs/list/pack.yml", "- a")
+        root.file("packs/high/things/a.yml", "a: 1")
+
+        val source = ContentSource(root, THINGS)
+
+        source.packs shouldBe emptyList()
+        source.files shouldBe emptyList()
+        val diagnostic = source.sink.diagnostics.shouldHaveDiagnostic("QL-CFG-041", file = "packs/high/pack.yml")
+        diagnostic.message shouldBe "priority of a pack must be a whole number"
+        diagnostic.pos.line shouldBe 1
+        source.sink.diagnostics.shouldHaveDiagnostic("QL-CFG-041", file = "packs/scalar/pack.yml")
+        source.sink.diagnostics.shouldHaveDiagnostic("QL-CFG-041", file = "packs/list/pack.yml")
+    }
+
+    @Test
+    fun `an empty pack yml gives a pack with the defaults`(
+        @TempDir root: Path,
+    ) {
+        root.file("packs/plain/pack.yml", "")
+        root.file("packs/plain/things/a.yml", "a: 1")
+
+        val source = ContentSource(root, THINGS)
+
+        source.sink.diagnostics.shouldHaveNoDiagnostics()
+        source.packs shouldBe listOf(PackInfo("plain"))
+        source.files.map { it.id } shouldBe listOf("plain:a")
     }
 
     @Test

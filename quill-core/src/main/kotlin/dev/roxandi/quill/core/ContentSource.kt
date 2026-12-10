@@ -99,23 +99,50 @@ public class ContentSource(
     private fun readPack(dir: Path): FoundPack? {
         val file = dir.resolve(PACK_FILE)
         val path = "$packsDir/${dir.name}/$PACK_FILE"
-        val text = if (file.isRegularFile()) file.readText() else return null
-        val result = YamlLoader.load(path, text)
+        if (!file.isRegularFile()) return null
+        val result = YamlLoader.load(path, file.readText())
         sink.report(result.diagnostics)
-        val map = result.root as? MapNode
-        return map?.let { FoundPack(dir, packInfo(it, dir.name), (it.entries["requires"]?.key ?: it).pos) }
+        if (result.diagnostics.any { it.severity == Severity.ERROR }) return null
+        val root = result.root
+        // An empty pack.yml is a pack with the defaults of R-CFG-02, a broken one is not a pack at all.
+        if (root == null) return FoundPack(dir, PackInfo(dir.name), SourcePos(path, 1, 1))
+        if (root !is MapNode) return invalid(path, "pack.yml must be a mapping of id, priority and requires", root)
+        val info = packInfo(root, dir.name, path) ?: return null
+        return FoundPack(dir, info, (root.entries["requires"]?.key ?: root).pos)
     }
 
     private fun packInfo(
         map: MapNode,
         folder: String,
-    ): PackInfo {
-        val requires = map["requires"] as? ListNode
+        path: String,
+    ): PackInfo? {
+        val idNode = map["id"]
+        val id = idNode as? ScalarNode
+        if (idNode != null && id == null) return invalid(path, "id of a pack must be text", idNode)
+        val priorityNode = map["priority"]
+        val priority = (priorityNode as? ScalarNode)?.value?.toIntOrNull()
+        if (priorityNode != null && priority == null) {
+            return invalid(path, "priority of a pack must be a whole number", priorityNode)
+        }
+        val requiresNode = map["requires"]
+        val requires = (requiresNode as? ListNode)?.items
+        if (requiresNode != null && (requires == null || requires.any { it !is ScalarNode })) {
+            return invalid(path, "requires of a pack must be a list of pack ids", requiresNode)
+        }
         return PackInfo(
-            id = (map["id"] as? ScalarNode)?.value ?: folder,
-            priority = (map["priority"] as? ScalarNode)?.value?.toIntOrNull() ?: 0,
-            requires = requires?.items.orEmpty().mapNotNull { (it as? ScalarNode)?.value },
+            id = id?.value ?: folder,
+            priority = priority ?: 0,
+            requires = requires?.mapNotNull { (it as? ScalarNode)?.value }.orEmpty(),
         )
+    }
+
+    private fun <T> invalid(
+        path: String,
+        message: String,
+        node: RawNode,
+    ): T? {
+        sink.report(Diagnostic(DiagnosticCode.PACK_INVALID, message, node.pos, PACK_INVALID_HINT))
+        return null
     }
 
     private fun selectPacks(): List<PackInfo> {
@@ -203,5 +230,6 @@ public class ContentSource(
 
     private companion object {
         const val REQUIRES_HINT = "install the required content packs or remove them from requires"
+        const val PACK_INVALID_HINT = "write pack.yml as a mapping with id, priority and a list of requires"
     }
 }

@@ -23,6 +23,9 @@ public enum class DiagnosticCode(
     /** A content pack is not loaded because a pack it requires is absent. */
     PACK_REQUIRES("QL-CFG-040", Severity.ERROR),
 
+    /** The `pack.yml` of a content pack is not valid, so the pack is not loaded. */
+    PACK_INVALID("QL-CFG-041", Severity.ERROR),
+
     /** Templates that extend each other form a cycle. */
     EXTENDS_CYCLE("QL-CFG-010", Severity.ERROR),
 
