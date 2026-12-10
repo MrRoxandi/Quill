@@ -1,0 +1,42 @@
+name: nightly
+
+on:
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  benchmarks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: JMH benchmarks
+        run: ./gradlew :quill-benchmarks:jmh --stacktrace
+
+      # The table goes to the job summary even when a benchmark is too slow, which is when it is needed most.
+      - name: Compare with baseline
+        run: |
+          status=0
+          python3 .github/scripts/compare-jmh.py quill-benchmarks/baseline.json \
+            quill-benchmarks/build/results/jmh/results.json > comparison.md || status=$?
+          cat comparison.md >> "$GITHUB_STEP_SUMMARY"
+          exit $status
+
+      - name: Upload results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: jmh-results
+          path: quill-benchmarks/build/results/jmh/results.json
+          if-no-files-found: error

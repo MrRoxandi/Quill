@@ -1,0 +1,18 @@
+{
+  "dev.roxandi.quill.benchmarks.ActionParseBenchmark.parse1000": {
+    "score": 20.91,
+    "unit": "ms/op"
+  },
+  "dev.roxandi.quill.benchmarks.ConditionBenchmark.evaluate": {
+    "score": 197.808,
+    "unit": "ns/op"
+  },
+  "dev.roxandi.quill.benchmarks.ContentCompileBenchmark.compile200Files": {
+    "score": 27.759,
+    "unit": "ms/op"
+  },
+  "dev.roxandi.quill.benchmarks.CronBenchmark.next": {
+    "score": 767.817,
+    "unit": "ns/op"
+  }
+}

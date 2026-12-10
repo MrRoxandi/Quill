@@ -71,7 +71,7 @@ The threshold can be raised in any PR, lowered only with a human's approval.
 6. No mutable global `object`s.
 7. Every `QL-…` code mentioned in the code is in `docs/SPEC.md` §9 (the test reads the file); the reverse check — that every code of the table is used in the code — is turned on together with the first diagnostics in L-04.
 
-## 6. Benchmarks (the baseline is filled in L-10)
+## 6. Benchmarks
 
 | Benchmark                                                 | Target   |
 | --------------------------------------------------------- | -------- |
@@ -80,10 +80,24 @@ The threshold can be raised in any PR, lowered only with a human's approval.
 | Parsing 1000 action strings                               | < 50 ms  |
 | `CronExpr.next`                                           | < 5 µs   |
 
-The nightly run fails on a regression of more than 20 % from the baseline.
+The benchmarks live in `quill-benchmarks/src/jmh/kotlin`, one class per target. `./gradlew :quill-benchmarks:jmh`
+writes the results to `quill-benchmarks/build/results/jmh/results.json`.
+
+The baseline is `quill-benchmarks/baseline.json`: a JSON object from the benchmark name (`dev.roxandi…`, as JMH names it)
+to `{"score": …, "unit": …}`. The nightly run compares every result with it and fails when a benchmark is more than
+20 % slower; `.github/scripts/compare-jmh.py` does the comparison and prints the table.
+
+To refresh the baseline, for instance after an intended change of the cost:
+
+1. Take the `jmh-results` artifact of a green `nightly` run (the same runner type every night), or run
+   `./gradlew :quill-benchmarks:jmh` on a quiet machine.
+2. Copy the `score` and `scoreUnit` of each benchmark into `quill-benchmarks/baseline.json`.
+3. Commit it with the reason in the message. A baseline is lowered or raised only with a human's approval.
 
 ## 7. CI
 
 1. `./gradlew build` (detekt, ktlint, tests, `koverVerify`, architecture tests, `apiCheck` after L-10).
 2. Kover XML → a comment in the PR.
-3. At night: JMH and a comparison with the baseline.
+3. Nightly (`.github/workflows/nightly.yml`, 03:00 UTC and on demand): `./gradlew :quill-benchmarks:jmh`, then
+   `compare-jmh.py` against `quill-benchmarks/baseline.json`. The table goes to the job summary, a regression of more
+   than 20 % fails the job, and `results.json` is uploaded as the `jmh-results` artifact.
