@@ -27,14 +27,21 @@ public data class ContentSnapshot(
     /** Every compiled file, in the order of the content root and its packs. */
     public val objects: List<CompiledObject>,
 ) {
+    // Indexed once: the objects keep their order, and a repeated id keeps its first object.
+    private val byCategory: Map<String, List<CompiledObject>> = objects.groupBy { it.category }
+    private val byId: Map<Pair<String, String>, CompiledObject> =
+        HashMap<Pair<String, String>, CompiledObject>().also { index ->
+            objects.forEach { index.putIfAbsent(it.category to it.id, it) }
+        }
+
     /** The objects of [category]. */
-    public fun of(category: String): List<CompiledObject> = objects.filter { it.category == category }
+    public fun of(category: String): List<CompiledObject> = byCategory[category].orEmpty()
 
     /** The object [id] of [category], or null when the content has none. */
     public fun find(
         category: String,
         id: String,
-    ): CompiledObject? = objects.firstOrNull { it.category == category && it.id == id }
+    ): CompiledObject? = byId[category to id]
 }
 
 /** What a compilation gave: a [snapshot] of every file, or only the [diagnostics] that stopped it (R-CFG-10). */
