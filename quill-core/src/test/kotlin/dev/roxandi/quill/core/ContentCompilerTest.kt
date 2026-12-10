@@ -210,6 +210,19 @@ class ContentCompilerTest {
     }
 
     @Test
+    @Tag("R-CFG-07")
+    fun `an empty key — an unknown key diagnostic, never an exception`(
+        @TempDir root: Path,
+    ) {
+        root.content("things/box.yml", "\"\": 1\nname: box")
+
+        val result = ContentCompiler(thingsRegistry()).compile(ContentSource(root, THINGS_CATEGORIES))
+
+        result.diagnostics.shouldHaveDiagnostic("QL-CFG-020", file = "things/box.yml", line = 1, column = 1)
+        plain(result.snapshot!!.find("things", "box")!!.tree["name"]) shouldBe "box"
+    }
+
+    @Test
     fun `a pack patch of a file of another pack — applied by priority`(
         @TempDir root: Path,
     ) {
