@@ -12,6 +12,11 @@ All notable changes to Quill are documented here. The format follows
   templates and layers instead of replacing each other (R-CFG-14), and the path operations `override`, `add` and
   `remove` with transparent container keys (R-CFG-15). The defaults change nothing.
 - `quill-core`: diagnostic `QL-CFG-015` for a path operation whose path does not exist.
+- `quill-core`: warning `QL-CFG-014` for a parameter that only a descendant (a file with `extends` or a pack
+  patch) declares and that no `${...}` of the chain uses; the hint names the closest parameter (R-CFG-06).
+- `quill-core`: `pack.yml` takes `version` and `authors`, and `requires` may be a map with version ranges for
+  packs (`packs:`) and for dependencies the consumer passes to `ContentSource` as `dependencies`; `PackInfo`
+  exposes `version`, `authors` and the whole `pack.yml` as `root` for keys of the consumer (R-CFG-02, R-CFG-03).
 
 ### Changed
 
@@ -20,6 +25,10 @@ All notable changes to Quill are documented here. The format follows
   `Merger` and `LayerStack.merge` take the `ValueRegistry`, and `ContentCompiler` passes the one of its schemas.
 - `quill-core`: `Category` has a third property `rules`; `Merger` takes an optional `accumulate` set and
   `LayerStack.merge` optional `rules`. Source calls compile as before; the binary signatures changed.
+- `quill-core`: `QL-CFG-040` is reported once per unmet requirement, at that requirement, instead of once at
+  the `requires` key; the hints of `QL-CFG-040` and `QL-CFG-041` changed.
+- `quill-core`: the constructors of `ContentSource` and `PackInfo` gained parameters with defaults; source
+  compatible, but code compiled against 0.1 must be recompiled.
 
 ## [0.1.1] - 2026-12-10
 
