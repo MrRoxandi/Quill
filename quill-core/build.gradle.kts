@@ -6,4 +6,6 @@ plugins {
 
 dependencies {
     implementation(libs.snakeyaml.engine)
+
+    testImplementation(project(":quill-testkit"))
 }
