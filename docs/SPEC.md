@@ -8,7 +8,7 @@ Principle: Quill gives the **mechanism** (parsing, merging, types, expressions, 
 
 | Module | Package | Main |
 | --- | --- | --- |
-| `quill-core` | `dev.roxandi.quill.core` | `SourcePos`, `RawNode`, `Diagnostic`, `DiagnosticSink`, `YamlLoader`, `ContentSource`, `Category`, `TemplateResolver`, `Merger`, `ValueType<T>`, `ValueRegistry`, value types (§4), `SchemaScope`, `SchemaRegistry`, `JsonSchemaExporter`, `ContentCompiler`, `ContentSnapshot`, `CompileResult`, `ConfigMigration`, `ConfigMigrator`, `Clock`, `RandomSource` |
+| `quill-core` | `dev.roxandi.quill.core` | `SourcePos`, `RawNode`, `Diagnostic`, `DiagnosticSink`, `YamlLoader`, `ContentSource`, `Category`, `MergeRules`, `TemplateResolver`, `Merger`, `ValueType<T>`, `ValueRegistry`, value types (§4), `SchemaScope`, `SchemaRegistry`, `JsonSchemaExporter`, `ContentCompiler`, `ContentSnapshot`, `CompileResult`, `ConfigMigration`, `ConfigMigrator`, `Clock`, `RandomSource` |
 | `quill-expr` | `dev.roxandi.quill.expr` | `ExprEngine`, `ExprScope` (variables and functions with types), `CompiledExpr<T>`, `ShorthandTranslator`, `ExprContext` |
 | `quill-actions` | `dev.roxandi.quill.actions` | `ActionParser`, `MechanicDef`, `TargeterDef`, `EventDef`, `ActionRegistry`, `CompiledAction`, `ActionPlan`, `HandlerSet`, `ActionRuntime`, `ActionHost` |
 | `quill-testkit` | `dev.roxandi.quill.testkit` | `VirtualClock`, `SeededRandom`, `GoldenFile`, `FixtureLoader`, `DiagnosticsAssert`, `FakeActionHost` |
@@ -32,9 +32,9 @@ Consumer (a plugin)
 - **R-CFG-02.** `ContentSource` is a tree of files: the plugin root folder and the pack folders. The consumer registers `Category(name = "drops", dir = "drops")`. The id of a file = the path from the category root without the extension, separator `/`: `drops/templates/sky_crate.yml` → `templates/sky_crate`. The `id:` key inside is optional; a local entry (`frost`) and an entry with a pack prefix (`winter:frost`) are allowed, a mismatch with the path is `QL-CFG-002`. A pack is described by `pack.yml`: `id` (by default — the pack folder name), `priority` (an integer, default 0), `requires` (a list of pack ids). An empty `pack.yml` is a pack with default values; a bad `pack.yml` (not a map, `priority` not an integer, `requires` not a list of strings) is `QL-CFG-041`, the pack is not loaded; so is a pack whose id an earlier pack folder (in name order) already uses, also `QL-CFG-041`.
 - **R-CFG-03.** A pack file gets the pack prefix: `packs/winter/drops/frost.yml` → `winter:frost`. References without a prefix are looked up first in their own pack, then in the root. The `requires` chain is resolved regardless of folder order; a cycle or a missing pack leaves the pack unloaded — `QL-CFG-040` on the `requires` key.
 
-## 3. Templates and merging (R-CFG-04…09)
+## 3. Templates and merging (R-CFG-04…09, R-CFG-14, R-CFG-15)
 
-- **R-CFG-04.** `extends: [a, b]` is applied left to right, on matching keys the last one wins; then the file itself. A reference is an id in the same category. A cycle is `QL-CFG-010` with the cycle path; an unknown template is `QL-CFG-012`.
+- **R-CFG-04.** `extends: [a, b]` is applied left to right, on matching keys the last one wins (unless the key accumulates, R-CFG-14); then the file itself. A reference is an id in the same category. A cycle is `QL-CFG-010` with the cycle path; an unknown template is `QL-CFG-012`.
 - **R-CFG-05.** `abstract: true` marks a template: it is compiled only as part of its descendants and does not get into the consumer's object lists.
 - **R-CFG-06.** `params:` of a template declare parameters with default values; a descendant sets its own `params` (merge by keys). Substitution `${name}` works in any string value and as a whole node value (`lock: ${lock}` takes the type of the parameter value). An unknown `${…}` is `QL-CFG-011`. The type of a parameter is inferred from the default value; a mismatch is `QL-CFG-021`. Constants `${name}` are also taken from the consumer's constants map (for example, `config.yml → constants`); a template parameter overrides a constant.
 - **R-CFG-07.** Merging: maps go deep; lists and scalars are replaced. Key suffixes:
@@ -54,6 +54,18 @@ Consumer (a plugin)
   `"*N"` multiplies numbers, rates and ratios (the amount only: `4/h` → `6/h`, `6/4b` → `9/4b`), durations, ranges of numbers and of durations (both ends) and percentages (`5%` → `7.5%`). The inherited text is read by the types of `ValueRegistry`, so the consumer's duration and ratio units work, and the product is written in the form of its type (`1h30m` times 1.5 is `135m`); a percentage stays a percentage. A share written as a number (`0.8`) is multiplied as a plain number: the bounds of a chance are checked by the schema of the field. The product is not rounded: a duration that is not a whole number of ticks, a percentage above 100 and a product that does not fit its type are `QL-CFG-021`, as are `"*N"` over a value of another kind (text, id, formula, distribution) and over no inherited value at all (the key is then not set). `"+N"` and `"-N"` change only numbers; anything else above them is `QL-CFG-021`. On `QL-CFG-021` the inherited value stays.
 - **R-CFG-08.** Layers: the consumer passes an ordered list of layers (`defaults` → templates by `extends` → the file → its own extra layers, for example `worlds/<world>.yml`). Quill applies R-CFG-07 to every layer in order.
 - **R-CFG-09.** Pack patches: `packs/<id>/patches/<category>/<file id>.yml` are applied to a file of another pack by R-CFG-07, in the order of pack `priority` (`pack.yml`), on a tie by pack id. The patch target is written as `<category>/<file>.yml` for a file of the root and as `<pack>/<category>/<file>.yml` for a file of a pack; a first part counts as a pack only when that pack is loaded. A patch is applied as a layer right after the file it patches, so a patched template passes the change to its children. A patch whose target matches no file of the content is `QL-CFG-042`, reported at the patch; the content is not replaced.
+- **R-CFG-14.** A category may name keys whose lists accumulate: `Category("behaviors", "behaviors", MergeRules(accumulate = setOf("transitions", "interrupts")))`. Such a key, in a map at any depth (not inside list elements), appends its list to the inherited one in every layer of R-CFG-08 (templates in `extends` order, the file, pack patches, consumer layers), as if it were written `key+:`, and without `QL-CFG-013` when nothing is inherited. `key!:` replaces the list, `key: ~` deletes it (a later layer starts a new list), `key+:` appends as usual and `key-:` removes elements; `key:` and `key+:` in one map apply one after the other. When the value or the inherited value is not a list, R-CFG-07 applies unchanged. By default no key accumulates.
+- **R-CFG-15.** With `MergeRules(pathOps = true)` the top-level keys `override`, `add` and `remove` of a layer change the tree by paths; in other categories they are ordinary keys. A layer is first merged without them by R-CFG-07, then its operations apply to the result in the order `override`, `add`, `remove`, so they see every layer before them and their own layer: a template, the file, a pack patch or a consumer layer. The operation keys never reach the merged tree.
+
+  | Entry | Result |
+  | --- | --- |
+  | `override: { a.b.c: value }` | replace the value at the path; the path must exist, nothing is created |
+  | `add: { a.b: {…} }` | merge the map into the map at the path (R-CFG-07 and R-CFG-14 apply inside it) |
+  | `add: { a.b: […] }` | append the list to the list at the path |
+  | `add: { a.new: value }` | a last key the map does not have is created; every key before it must exist |
+  | `remove: [a.b, a.c.d]` | delete the paths (a single path may be written without the list) |
+
+  A path is keys separated by `.`. A segment names a key of a map; in a list it names the element that is a one-key map with that key (`options: [{ graze: 3 }, { rest: 1 }]`, the segment `graze` goes to `3`) or else the first map element whose `id` is the segment (the segment goes to the element itself). `MergeRules(pathContainers = setOf("regions", "states"))` makes container keys transparent: a segment that a map does not have is looked up in the maps under those keys, in their order, so `activity.idle` finds `regions.activity.states.idle`; `add` creates a new key in the map itself, not in a container. A path that does not exist is `QL-CFG-015` at the path and that operation changes nothing; an operation block of another shape, a path with an empty segment and an `add` whose value and target are not both maps or both lists are `QL-CFG-021`.
 
 ## 4. Value types (R-VAL)
 
@@ -180,6 +192,7 @@ command{cmd="rg remove demo_{drop.id}"} ~2s
 | `QL-CFG-011` | error | unknown `${param}` |
 | `QL-CFG-012` | error | a template from `extends` is not found |
 | `QL-CFG-013` | warning | a merge suffix on a key that the parent does not have |
+| `QL-CFG-015` | error | a path operation (`override`, `add`, `remove`) names a path that does not exist |
 | `QL-CFG-020` | warning | unknown key (with a hint) |
 | `QL-CFG-021` | error | wrong type or entry of a value |
 | `QL-CFG-022` | error | required key is missing |

@@ -26,10 +26,27 @@ internal fun readOrReport(
         null
     }
 
-/** A kind of content file: the [dir] folder of the root and of every pack is read into the category [name]. */
+/**
+ * A kind of content file: the [dir] folder of the root and of every pack is read into the category [name], and its
+ * layers are merged by [rules].
+ */
 public data class Category(
     public val name: String,
     public val dir: String,
+    public val rules: MergeRules = MergeRules(),
+)
+
+/**
+ * How the layers of one category merge beyond R-CFG-07; the defaults change nothing.
+ *
+ * Keys in [accumulate] collect their lists from every layer instead of replacing them (R-CFG-14). With [pathOps] the
+ * top-level keys `override`, `add` and `remove` of a layer change the tree by paths (R-CFG-15); a path segment not
+ * found in a map is looked up in the maps under its [pathContainers] keys, in their order.
+ */
+public data class MergeRules(
+    public val accumulate: Set<String> = emptySet(),
+    public val pathOps: Boolean = false,
+    public val pathContainers: Set<String> = emptySet(),
 )
 
 /** The `pack.yml` of a content pack: its [id], its [priority] for patches and the packs it [requires]. */

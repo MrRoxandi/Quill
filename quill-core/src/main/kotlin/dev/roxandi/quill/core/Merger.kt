@@ -14,7 +14,8 @@ private val CHANGE = Regex("""([*+-])(\d{1,19}(?:\.\d{1,19})?)""")
  * `+` (append), `-` (remove) and `!` (replace a map) change that. A null value deletes what it inherits, and a quoted
  * value such as `"+5"` or `"-5"` changes the inherited number instead of replacing it. `"*1.5"` multiplies any
  * quantity of [values]: a number, a speed, a ratio, a duration, a range or a percentage. Every value keeps the
- * position of the layer that set it last.
+ * position of the layer that set it last. A list under a key of [accumulate] is appended to the inherited one, as if
+ * it were written with `+` (R-CFG-14).
  */
 public class Merger
     @JvmOverloads
@@ -22,6 +23,8 @@ public class Merger
         private val sink: DiagnosticSink,
         /** The value types that read a multiplied quantity, with the units of the consumer (R-VAL-02). */
         values: ValueRegistry = ValueRegistry(),
+        /** The keys whose lists accumulate across layers instead of replacing each other (R-CFG-14). */
+        private val accumulate: Set<String> = emptySet(),
     ) {
         private val multiplier = Multiplier(values)
 
@@ -44,14 +47,15 @@ public class Merger
             val key = if (operator == null) written else written.dropLast(1)
             val value = entry.value
             val old = entries[key]?.value?.takeUnless(::isNull)
+            val accumulates = accumulates(operator, key, value, old)
             if (operator != null && old == null) {
                 val message = """the parent has no "$key", so "$written" is applied as it is"""
                 sink.report(Diagnostic(DiagnosticCode.SUFFIX_WITHOUT_PARENT, message, entry.key.pos))
             }
             val result =
                 when {
-                    operator == '+' || operator == '-' -> {
-                        changeList(old, value, operator)
+                    operator == '+' || operator == '-' || accumulates -> {
+                        changeList(old, value, operator ?: '+')
                     }
 
                     isNull(value) -> {
@@ -69,6 +73,14 @@ public class Merger
                 }
             if (result != null) entries[key] = MapEntry(ScalarNode(key, ScalarType.STRING, entry.key.pos), result)
         }
+
+        // R-CFG-14: a list over a list, or over nothing, under a key that accumulates and has no suffix.
+        private fun accumulates(
+            operator: Char?,
+            key: String,
+            value: RawNode,
+            old: RawNode?,
+        ) = operator == null && key in accumulate && value is ListNode && (old == null || old is ListNode)
 
         private fun empty(value: MapNode) = MapNode(emptyMap(), value.pos)
 

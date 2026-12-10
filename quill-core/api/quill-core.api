@@ -17,14 +17,17 @@ public final class dev/roxandi/quill/core/Anything : dev/roxandi/quill/core/Sche
 }
 
 public final class dev/roxandi/quill/core/Category {
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ldev/roxandi/quill/core/MergeRules;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ldev/roxandi/quill/core/MergeRules;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component2 ()Ljava/lang/String;
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Ldev/roxandi/quill/core/Category;
-	public static synthetic fun copy$default (Ldev/roxandi/quill/core/Category;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/roxandi/quill/core/Category;
+	public final fun component3 ()Ldev/roxandi/quill/core/MergeRules;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ldev/roxandi/quill/core/MergeRules;)Ldev/roxandi/quill/core/Category;
+	public static synthetic fun copy$default (Ldev/roxandi/quill/core/Category;Ljava/lang/String;Ljava/lang/String;Ldev/roxandi/quill/core/MergeRules;ILjava/lang/Object;)Ldev/roxandi/quill/core/Category;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getDir ()Ljava/lang/String;
 	public final fun getName ()Ljava/lang/String;
+	public final fun getRules ()Ldev/roxandi/quill/core/MergeRules;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -195,6 +198,7 @@ public final class dev/roxandi/quill/core/DiagnosticCode : java/lang/Enum {
 	public static final field PACK_INVALID Ldev/roxandi/quill/core/DiagnosticCode;
 	public static final field PACK_REQUIRES Ldev/roxandi/quill/core/DiagnosticCode;
 	public static final field PATCH_UNMATCHED Ldev/roxandi/quill/core/DiagnosticCode;
+	public static final field PATH_NOT_FOUND Ldev/roxandi/quill/core/DiagnosticCode;
 	public static final field RANGE_ORDER Ldev/roxandi/quill/core/DiagnosticCode;
 	public static final field REQUIRED_KEY Ldev/roxandi/quill/core/DiagnosticCode;
 	public static final field SUFFIX_WITHOUT_PARENT Ldev/roxandi/quill/core/DiagnosticCode;
@@ -243,7 +247,8 @@ public final class dev/roxandi/quill/core/LayerStack {
 	public static final field INSTANCE Ldev/roxandi/quill/core/LayerStack;
 	public final fun merge (Ljava/util/List;Ldev/roxandi/quill/core/DiagnosticSink;)Ldev/roxandi/quill/core/MapNode;
 	public final fun merge (Ljava/util/List;Ldev/roxandi/quill/core/DiagnosticSink;Ldev/roxandi/quill/core/value/ValueRegistry;)Ldev/roxandi/quill/core/MapNode;
-	public static synthetic fun merge$default (Ldev/roxandi/quill/core/LayerStack;Ljava/util/List;Ldev/roxandi/quill/core/DiagnosticSink;Ldev/roxandi/quill/core/value/ValueRegistry;ILjava/lang/Object;)Ldev/roxandi/quill/core/MapNode;
+	public final fun merge (Ljava/util/List;Ldev/roxandi/quill/core/DiagnosticSink;Ldev/roxandi/quill/core/value/ValueRegistry;Ldev/roxandi/quill/core/MergeRules;)Ldev/roxandi/quill/core/MapNode;
+	public static synthetic fun merge$default (Ldev/roxandi/quill/core/LayerStack;Ljava/util/List;Ldev/roxandi/quill/core/DiagnosticSink;Ldev/roxandi/quill/core/value/ValueRegistry;Ldev/roxandi/quill/core/MergeRules;ILjava/lang/Object;)Ldev/roxandi/quill/core/MapNode;
 }
 
 public final class dev/roxandi/quill/core/ListNode : dev/roxandi/quill/core/RawNode {
@@ -308,10 +313,28 @@ public final class dev/roxandi/quill/core/MapOf : dev/roxandi/quill/core/SchemaT
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class dev/roxandi/quill/core/MergeRules {
+	public fun <init> ()V
+	public fun <init> (Ljava/util/Set;ZLjava/util/Set;)V
+	public synthetic fun <init> (Ljava/util/Set;ZLjava/util/Set;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/Set;
+	public final fun component2 ()Z
+	public final fun component3 ()Ljava/util/Set;
+	public final fun copy (Ljava/util/Set;ZLjava/util/Set;)Ldev/roxandi/quill/core/MergeRules;
+	public static synthetic fun copy$default (Ldev/roxandi/quill/core/MergeRules;Ljava/util/Set;ZLjava/util/Set;ILjava/lang/Object;)Ldev/roxandi/quill/core/MergeRules;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAccumulate ()Ljava/util/Set;
+	public final fun getPathContainers ()Ljava/util/Set;
+	public final fun getPathOps ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class dev/roxandi/quill/core/Merger {
 	public fun <init> (Ldev/roxandi/quill/core/DiagnosticSink;)V
 	public fun <init> (Ldev/roxandi/quill/core/DiagnosticSink;Ldev/roxandi/quill/core/value/ValueRegistry;)V
-	public synthetic fun <init> (Ldev/roxandi/quill/core/DiagnosticSink;Ldev/roxandi/quill/core/value/ValueRegistry;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ldev/roxandi/quill/core/DiagnosticSink;Ldev/roxandi/quill/core/value/ValueRegistry;Ljava/util/Set;)V
+	public synthetic fun <init> (Ldev/roxandi/quill/core/DiagnosticSink;Ldev/roxandi/quill/core/value/ValueRegistry;Ljava/util/Set;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun merge (Ldev/roxandi/quill/core/MapNode;Ldev/roxandi/quill/core/MapNode;)Ldev/roxandi/quill/core/MapNode;
 }
 
