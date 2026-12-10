@@ -32,11 +32,20 @@ public data class Category(
     public val dir: String,
 )
 
-/** The `pack.yml` of a content pack: its [id], its [priority] for patches and the packs it [requires]. */
+/** The `pack.yml` of a content pack (R-CFG-02). */
 public data class PackInfo(
+    /** The id of the pack: its `id`, or the name of its folder. */
     public val id: String,
+    /** The `priority` of its patches (R-CFG-09). */
     public val priority: Int = 0,
+    /** The ids of the packs it requires, from the list form of `requires` or from `requires.packs`. */
     public val requires: List<String> = emptyList(),
+    /** Its dotted `version`, such as `1.2.0`; null when it has none. */
+    public val version: String? = null,
+    /** Its `authors`, as written. */
+    public val authors: List<String> = emptyList(),
+    /** The whole `pack.yml`, so the consumer can read keys of its own, such as `assets`; null when it is empty. */
+    public val root: MapNode? = null,
 )
 
 /** One YAML file of a category, with the tree it parsed into and where it came from. */
@@ -60,13 +69,18 @@ public data class ContentFile(
  * a file that appears later is seen by a new instance. Problems go to [sink].
  *
  * Packs live in `<root>/<packsDir>/<folder>` and are described by their `pack.yml`. A pack whose `requires` names a
- * pack that is not loaded is left out and reported as `QL-CFG-040`.
+ * pack that is not loaded, or a dependency that is not among [dependencies], or either of them in a version out of
+ * the range, is left out and reported as `QL-CFG-040`.
+ *
+ * [dependencies] are what the consumer has besides the packs, by name, with their versions; a null version means the
+ * dependency is there and its version is unknown, which only the range `*` accepts.
  */
 public class ContentSource(
     public val root: Path,
     public val categories: List<Category>,
     public val sink: DiagnosticSink = DiagnosticSink(),
     public val packsDir: String = "packs",
+    public val dependencies: Map<String, String?> = emptyMap(),
 ) {
     private val found: List<FoundPack> = readPacks()
 
@@ -98,9 +112,10 @@ public class ContentSource(
 
     private class FoundPack(
         val dir: Path,
-        val info: PackInfo,
-        val requiresPos: SourcePos,
-    )
+        val manifest: PackManifest,
+    ) {
+        val info: PackInfo get() = manifest.info
+    }
 
     private fun readPacks(): List<FoundPack> {
         val dir = root.resolve(packsDir)
@@ -119,7 +134,7 @@ public class ContentSource(
             ids.add(pack.info.id).also { fresh ->
                 if (!fresh) {
                     val message = "the pack id \"${pack.info.id}\" is already used by another pack"
-                    sink.report(Diagnostic(DiagnosticCode.PACK_INVALID, message, pack.requiresPos, DUPLICATE_HINT))
+                    sink.report(Diagnostic(DiagnosticCode.PACK_INVALID, message, pack.manifest.pos, DUPLICATE_HINT))
                 }
             }
         }
@@ -132,72 +147,7 @@ public class ContentSource(
         val result = YamlLoader.load(path, text)
         sink.report(result.diagnostics)
         val broken = result.diagnostics.any { it.severity == Severity.ERROR }
-        return if (broken) {
-            null
-        } else {
-            packOf(result.root, dir.name, path)?.let { (info, pos) -> FoundPack(dir, info, pos) }
-        }
-    }
-
-    /** The pack described by [root], with the place a missing requirement is reported at; null when it is invalid. */
-    private fun packOf(
-        root: RawNode?,
-        folder: String,
-        path: String,
-    ): Pair<PackInfo, SourcePos>? =
-        when (root) {
-            // An empty pack.yml is a pack with the defaults of R-CFG-02.
-            null -> PackInfo(folder) to SourcePos(path, 1, 1)
-
-            is MapNode -> packInfo(root, folder, path)?.let { it to (root.entries["requires"]?.key ?: root).pos }
-
-            else -> invalid(path, "pack.yml must be a mapping of id, priority and requires", root)
-        }
-
-    private fun packInfo(
-        map: MapNode,
-        folder: String,
-        path: String,
-    ): PackInfo? {
-        val idNode = map["id"]
-        val priorityNode = map["priority"]
-        val requiresNode = map["requires"]
-        val problem =
-            when {
-                idNode != null && idNode !is ScalarNode -> {
-                    "id of a pack must be text" to idNode
-                }
-
-                priorityNode != null && (priorityNode as? ScalarNode)?.value?.toIntOrNull() == null -> {
-                    "priority of a pack must be a whole number" to priorityNode
-                }
-
-                requiresNode != null && (requiresNode !is ListNode || requiresNode.items.any { it !is ScalarNode }) -> {
-                    "requires of a pack must be a list of pack ids" to requiresNode
-                }
-
-                else -> {
-                    null
-                }
-            }
-        return if (problem != null) {
-            invalid(path, problem.first, problem.second)
-        } else {
-            PackInfo(
-                id = (idNode as? ScalarNode)?.value ?: folder,
-                priority = (priorityNode as? ScalarNode)?.value?.toIntOrNull() ?: 0,
-                requires = (requiresNode as? ListNode)?.items.orEmpty().mapNotNull { (it as? ScalarNode)?.value },
-            )
-        }
-    }
-
-    private fun <T> invalid(
-        path: String,
-        message: String,
-        node: RawNode,
-    ): T? {
-        sink.report(Diagnostic(DiagnosticCode.PACK_INVALID, message, node.pos, PACK_INVALID_HINT))
-        return null
+        return if (broken) null else readManifest(result.root, dir.name, path, sink)?.let { FoundPack(dir, it) }
     }
 
     private fun selectPacks(): List<PackInfo> {
@@ -207,32 +157,35 @@ public class ContentSource(
         while (changed) {
             changed = false
             for (pack in found) {
-                if (pack.info.id !in loaded && pack.info.requires.all { it in loaded }) {
+                if (pack.info.id !in loaded && pack.manifest.requirements.all { unmet(it, loaded) == null }) {
                     loaded += pack.info.id
                     changed = true
                 }
             }
         }
-        found
-            .filter { it.info.id !in loaded }
-            .forEach { reportMissing(it, loaded) }
+        for (pack in found.filter { it.info.id !in loaded }) {
+            for (requirement in pack.manifest.requirements) {
+                val reason = unmet(requirement, loaded) ?: continue
+                val message = "the content pack \"${pack.info.id}\" requires $reason"
+                sink.report(Diagnostic(DiagnosticCode.PACK_REQUIRES, message, requirement.pos, REQUIRES_HINT))
+            }
+        }
         return found
             .map { it.info }
             .filter { it.id in loaded }
             .sortedWith(compareBy({ it.priority }, { it.id }))
     }
 
-    private fun reportMissing(
-        pack: FoundPack,
+    private fun unmet(
+        requirement: Requirement,
         loaded: Set<String>,
-    ) {
-        val missing =
-            pack.info.requires
-                .filter { it !in loaded }
-                .joinToString(" and ") { "\"$it\"" }
-        val message = "the content pack \"${pack.info.id}\" requires $missing, which is not loaded"
-        sink.report(Diagnostic(DiagnosticCode.PACK_REQUIRES, message, pack.requiresPos, REQUIRES_HINT))
-    }
+    ): String? =
+        if (requirement.pack) {
+            val version = found.firstOrNull { it.info.id == requirement.name }?.info?.version
+            requirement.unmet(requirement.name in loaded, version)
+        } else {
+            requirement.unmet(requirement.name in dependencies, dependencies[requirement.name])
+        }
 
     private fun readFiles(): List<ContentFile> {
         val rootFiles = categories.flatMap { category -> readCategory(category, root, null) }
@@ -284,8 +237,7 @@ public class ContentSource(
     }
 
     private companion object {
-        const val REQUIRES_HINT = "install the required content packs or remove them from requires"
-        const val PACK_INVALID_HINT = "write pack.yml as a mapping with id, priority and a list of requires"
+        const val REQUIRES_HINT = "install what the pack requires in a version in its range, or remove it from requires"
         const val DUPLICATE_HINT = "give every pack its own id in pack.yml, or remove one of the pack folders"
     }
 }

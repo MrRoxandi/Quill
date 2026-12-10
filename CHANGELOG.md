@@ -10,6 +10,16 @@ All notable changes to Quill are documented here. The format follows
 
 - `quill-core`: warning `QL-CFG-014` for a parameter that only a descendant (a file with `extends` or a pack
   patch) declares and that no `${...}` of the chain uses; the hint names the closest parameter (R-CFG-06).
+- `quill-core`: `pack.yml` takes `version` and `authors`, and `requires` may be a map with version ranges for
+  packs (`packs:`) and for dependencies the consumer passes to `ContentSource` as `dependencies`; `PackInfo`
+  exposes `version`, `authors` and the whole `pack.yml` as `root` for keys of the consumer (R-CFG-02, R-CFG-03).
+
+### Changed
+
+- `quill-core`: `QL-CFG-040` is reported once per unmet requirement, at that requirement, instead of once at
+  the `requires` key; the hints of `QL-CFG-040` and `QL-CFG-041` changed.
+- `quill-core`: the constructors of `ContentSource` and `PackInfo` gained parameters with defaults; source
+  compatible, but code compiled against 0.1 must be recompiled.
 
 ## [0.1.1] - 2026-12-10
 

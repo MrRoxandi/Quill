@@ -29,8 +29,21 @@ Consumer (a plugin)
 ## 2. Sources and YAML (R-CFG-01…03)
 
 - **R-CFG-01.** The parser is snakeyaml-engine (YAML 1.2). `on`, `yes`, `no`, `off` are strings, not booleans. Every `RawNode` (`MapNode`, `ListNode`, `ScalarNode`) stores a `SourcePos(file, line, column)`; lines and columns start at 1.
-- **R-CFG-02.** `ContentSource` is a tree of files: the plugin root folder and the pack folders. The consumer registers `Category(name = "drops", dir = "drops")`. The id of a file = the path from the category root without the extension, separator `/`: `drops/templates/sky_crate.yml` → `templates/sky_crate`. The `id:` key inside is optional; a local entry (`frost`) and an entry with a pack prefix (`winter:frost`) are allowed, a mismatch with the path is `QL-CFG-002`. A pack is described by `pack.yml`: `id` (by default — the pack folder name), `priority` (an integer, default 0), `requires` (a list of pack ids). An empty `pack.yml` is a pack with default values; a bad `pack.yml` (not a map, `priority` not an integer, `requires` not a list of strings) is `QL-CFG-041`, the pack is not loaded; so is a pack whose id an earlier pack folder (in name order) already uses, also `QL-CFG-041`.
-- **R-CFG-03.** A pack file gets the pack prefix: `packs/winter/drops/frost.yml` → `winter:frost`. References without a prefix are looked up first in their own pack, then in the root. The `requires` chain is resolved regardless of folder order; a cycle or a missing pack leaves the pack unloaded — `QL-CFG-040` on the `requires` key.
+- **R-CFG-02.** `ContentSource` is a tree of files: the plugin root folder and the pack folders. The consumer registers `Category(name = "drops", dir = "drops")`. The id of a file = the path from the category root without the extension, separator `/`: `drops/templates/sky_crate.yml` → `templates/sky_crate`. The `id:` key inside is optional; a local entry (`frost`) and an entry with a pack prefix (`winter:frost`) are allowed, a mismatch with the path is `QL-CFG-002`. A pack is described by `pack.yml`: `id` (by default — the pack folder name), `priority` (an integer, default 0), `version` (optional, a dotted version such as `1.2.0`), `authors` (optional, a list of strings), `requires` (below). Other keys (for example `assets`) are the consumer's: Quill does not check them, and `PackInfo.root` gives the whole `pack.yml` tree to read them. An empty `pack.yml` is a pack with default values; a bad `pack.yml` (not a map, `priority` not an integer, `version` not a dotted version, `authors` not a list of strings, `requires` of another shape, a malformed version range) is `QL-CFG-041` at the bad value, the pack is not loaded; so is a pack whose id an earlier pack folder (in name order) already uses, also `QL-CFG-041`.
+
+```yaml
+id: dragons
+version: 1.2.0
+authors: [Roxandi]
+requires:
+  engine: ">=0.4"                    # a dependency the consumer describes
+  models: "*"
+  packs: { fantasy_base: ">=1.0" }   # packs, with version ranges
+assets: { models: models/ }          # a key of the consumer
+priority: 10
+```
+
+- **R-CFG-03.** A pack file gets the pack prefix: `packs/winter/drops/frost.yml` → `winter:frost`. References without a prefix are looked up first in their own pack, then in the root. `requires` is either a list of pack ids (any version) or a map: `packs:` maps pack ids to version ranges, and every other key is a dependency of the consumer with its range. The consumer passes its dependencies to `ContentSource` as `dependencies`: a name → its version, or → null when the dependency is present and its version unknown. A range is `*` (anything, even no version) or one or more comparators separated by spaces, all of which must hold: `>=1.0`, `>1`, `<=2`, `<2.0`, `=1.2.0`, `1.2.0` (exact). Versions compare numerically part by part, a missing part is 0 (`1.2` = `1.2.0`); there is no pre-release ordering. Of a dependency version only the leading dotted number counts (`2.1.0-SNAPSHOT` is `2.1.0`); one without it, like a pack without `version`, satisfies only `*`. The `requires` chain is resolved regardless of folder order; a cycle, a missing pack or dependency, or a version out of the range leaves the pack unloaded — `QL-CFG-040` at every requirement that does not hold (the list item or the map key), with the reason.
 
 ## 3. Templates and merging (R-CFG-04…09)
 
@@ -184,8 +197,8 @@ command{cmd="rg remove demo_{drop.id}"} ~2s
 | `QL-CFG-023` | error | a range whose start is greater than the end |
 | `QL-CFG-024` | error | bad cron expression |
 | `QL-CFG-030` | warning | a key requires an unavailable feature (the plugin is missing) |
-| `QL-CFG-040` | error | pack not loaded: `requires` is not satisfied |
-| `QL-CFG-041` | error | `pack.yml` is bad, or its id is already used by an earlier pack: the pack is not loaded |
+| `QL-CFG-040` | error | pack not loaded: a requirement of `requires` (a pack or a dependency, or its version) is not satisfied |
+| `QL-CFG-041` | error | `pack.yml` is bad (including a malformed version range), or its id is already used by an earlier pack: the pack is not loaded |
 | `QL-CFG-042` | error | pack patch matches no file: its target is not a file of the content, so it was never applied |
 | `QL-CFG-050` | error | config migration failed (the file is not changed) |
 | `QL-EXP-001` | error | unknown function or variable |

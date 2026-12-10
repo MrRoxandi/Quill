@@ -13,6 +13,9 @@ import kotlin.io.path.writeText
 
 private val THINGS = listOf(Category("things", "things"))
 
+/** The packs without their parsed `pack.yml`, which carries positions. */
+private fun ContentSource.plainPacks() = packs.map { it.copy(root = null) }
+
 private fun Path.file(
     path: String,
     text: String,
@@ -40,7 +43,7 @@ class ContentSourceTest {
 
         source.sink.diagnostics.shouldHaveNoDiagnostics()
         source.sink.hasErrors() shouldBe false
-        source.packs shouldBe listOf(PackInfo("demo", 10))
+        source.plainPacks() shouldBe listOf(PackInfo("demo", 10))
         source.files.map { it.id } shouldBe listOf("box", "templates/base", "demo:crate")
         source.files.map { it.path } shouldBe
             listOf("things/box.yml", "things/templates/base.yml", "packs/demo/things/crate.yml")
@@ -111,11 +114,13 @@ class ContentSourceTest {
 
         source.packs.map { it.id } shouldBe listOf("one", "two")
         source.files.map { it.id } shouldBe listOf("one:a", "two:b")
-        val diagnostic = source.sink.diagnostics.shouldHaveDiagnostic("QL-CFG-040", line = 2, column = 1)
+        val diagnostic = source.sink.diagnostics.shouldHaveDiagnostic("QL-CFG-040", line = 2, column = 12)
         diagnostic.pos.file shouldBe "packs/lost/pack.yml"
-        diagnostic.message shouldBe
-            """the content pack "lost" requires "gone" and "ghost", which is not loaded"""
-        diagnostic.hint shouldBe "install the required content packs or remove them from requires"
+        diagnostic.message shouldBe """the content pack "lost" requires the pack "gone", which is not loaded"""
+        diagnostic.hint shouldBe "install what the pack requires in a version in its range, or remove it from requires"
+        source.sink.diagnostics
+            .shouldHaveDiagnostic("QL-CFG-040", line = 2, column = 18)
+            .message shouldBe """the content pack "lost" requires the pack "ghost", which is not loaded"""
     }
 
     @Test
@@ -129,7 +134,7 @@ class ContentSourceTest {
 
         val source = ContentSource(root, THINGS)
 
-        source.packs shouldBe listOf(PackInfo("winter"))
+        source.plainPacks() shouldBe listOf(PackInfo("winter"))
         source.packFolders.keys shouldBe setOf("winter")
         source.files.map { it.path } shouldBe listOf("packs/one/things/frost.yml")
         source.sink.diagnostics.size shouldBe 1
@@ -160,7 +165,7 @@ class ContentSourceTest {
         val source = ContentSource(root, THINGS)
 
         source.sink.diagnostics.shouldHaveNoDiagnostics()
-        source.packs shouldBe listOf(PackInfo("alpha", 1), PackInfo("zeta", 1), PackInfo("top", 5))
+        source.plainPacks() shouldBe listOf(PackInfo("alpha", 1), PackInfo("zeta", 1), PackInfo("top", 5))
         source.files shouldBe emptyList()
     }
 
@@ -189,6 +194,124 @@ class ContentSourceTest {
     }
 
     @Test
+    fun `version, authors and keys of the consumer are read from pack yml`(
+        @TempDir root: Path,
+    ) {
+        root.file(
+            "packs/dragons/pack.yml",
+            """
+            id: dragons
+            version: 1.2.0
+            authors: [Roxandi, Ann]
+            requires:
+              engine: ">=0.4"
+              models: "*"
+              packs: { base: ">=1.0 <2" }
+            assets: { models: models/ }
+            priority: 10
+            """.trimIndent(),
+        )
+        root.file("packs/base/pack.yml", "version: 1.4")
+
+        val source = ContentSource(root, THINGS, dependencies = mapOf("engine" to "0.4.2-SNAPSHOT", "models" to null))
+
+        source.sink.diagnostics.shouldHaveNoDiagnostics()
+        val pack = source.packs.last()
+        pack.copy(root = null) shouldBe PackInfo("dragons", 10, listOf("base"), "1.2.0", listOf("Roxandi", "Ann"))
+        (pack.root!!["assets"] as MapNode)["models"] shouldBe
+            ScalarNode("models/", ScalarType.STRING, SourcePos("packs/dragons/pack.yml", 8, 19))
+        source.packs.first().version shouldBe "1.4"
+    }
+
+    @Test
+    fun `a requirement out of its range or not available is QL-CFG-040 at the requirement`(
+        @TempDir root: Path,
+    ) {
+        root.file("packs/base/pack.yml", "version: 1.4")
+        root.file("packs/bare/pack.yml", "")
+        root.file("packs/newer/pack.yml", "requires: { packs: { base: \">=2\" } }")
+        root.file("packs/versioned/pack.yml", "requires: { packs: { bare: \">1\" } }")
+        root.file(
+            "packs/engine/pack.yml",
+            """
+            requires:
+              engine: ">=1 <=1.5"
+              models: =2
+              sound: "*"
+            """.trimIndent(),
+        )
+        root.file("packs/blind/pack.yml", "requires: { models: \"1\" }")
+        root.file("packs/fine/pack.yml", """requires: { packs: { base: "1.4.0" }, engine: "<2 >1.0", sound: "*" }""")
+        root.file("packs/fine/things/a.yml", "a: 1")
+        root.file("packs/engine/things/a.yml", "a: 1")
+
+        val dependencies = mapOf("engine" to "1.5.0", "models" to "dev", "sound" to null)
+        val source = ContentSource(root, THINGS, dependencies = dependencies)
+
+        source.packs.map { it.id } shouldBe listOf("bare", "base", "fine")
+        source.files.map { it.id } shouldBe listOf("fine:a")
+        source.sink.diagnostics
+            .codes()
+            .toSet() shouldBe setOf("QL-CFG-040")
+        source.sink.diagnostics.associate { "${it.pos}" to it.message } shouldBe
+            mapOf(
+                "packs/blind/pack.yml:1:13" to
+                    """the content pack "blind" requires "models" 1, but its version is dev""",
+                "packs/engine/pack.yml:3:3" to
+                    """the content pack "engine" requires "models" =2, but its version is dev""",
+                "packs/newer/pack.yml:1:22" to
+                    """the content pack "newer" requires the pack "base" >=2, but its version is 1.4""",
+                "packs/versioned/pack.yml:1:22" to
+                    """the content pack "versioned" requires the pack "bare" >1, which has no version""",
+            )
+    }
+
+    @Test
+    fun `a dependency the consumer does not have is QL-CFG-040`(
+        @TempDir root: Path,
+    ) {
+        root.file("packs/one/pack.yml", "requires: { engine: \"*\" }")
+
+        val source = ContentSource(root, THINGS)
+
+        source.packs shouldBe emptyList()
+        val diagnostic = source.sink.diagnostics.shouldHaveDiagnostic("QL-CFG-040", line = 1, column = 13)
+        diagnostic.message shouldBe """the content pack "one" requires "engine", which is not available"""
+    }
+
+    @Test
+    fun `a bad version, authors list or range is QL-CFG-041 at the value`(
+        @TempDir root: Path,
+    ) {
+        val cases =
+            mapOf(
+                "version: 1.2-beta" to Triple(1, 10, "version of a pack must be a dotted version such as 1.2.0"),
+                "version: [1]" to Triple(1, 10, "version of a pack must be a dotted version such as 1.2.0"),
+                "authors: Ann" to Triple(1, 10, "authors of a pack must be a list of names"),
+                "authors: [Ann, [Bob]]" to Triple(1, 16, "authors of a pack must be a list of names"),
+                "requires: { engine: \">= 1\" }" to Triple(1, 21, "not a version range: >= 1"),
+                "requires: { engine: \"\" }" to Triple(1, 21, "not a version range: "),
+                "requires: { engine: \"^1\" }" to Triple(1, 21, "not a version range: ^1"),
+                "requires: { engine: ~ }" to
+                    Triple(1, 21, """a requirement takes a version range such as ">=1.0" or "*""""),
+                "requires: { packs: [a] }" to
+                    Triple(1, 20, "requires.packs must be a map of pack ids to version ranges"),
+                "requires: { packs: { a: \"1..2\" } }" to Triple(1, 25, "not a version range: 1..2"),
+            )
+        cases.keys.forEachIndexed { index, text -> root.file("packs/p$index/pack.yml", text) }
+
+        val source = ContentSource(root, THINGS)
+
+        source.packs shouldBe emptyList()
+        cases.values.forEachIndexed { index, (line, column, message) ->
+            val diagnostic =
+                source.sink.diagnostics.shouldHaveDiagnostic("QL-CFG-041", line, column, "packs/p$index/pack.yml")
+            diagnostic.message shouldBe message
+            diagnostic.hint shouldBe "write pack.yml as a mapping with id, priority, version, authors and requires"
+        }
+    }
+
+    @Test
     fun `an empty pack yml gives a pack with the defaults`(
         @TempDir root: Path,
     ) {
@@ -199,6 +322,7 @@ class ContentSourceTest {
 
         source.sink.diagnostics.shouldHaveNoDiagnostics()
         source.packs shouldBe listOf(PackInfo("plain"))
+        source.packs.single().root shouldBe null
         source.files.map { it.id } shouldBe listOf("plain:a")
     }
 
@@ -235,7 +359,7 @@ class ContentSourceTest {
         val source = ContentSource(FixtureLoader.root, THINGS)
 
         source.sink.diagnostics.shouldHaveNoDiagnostics()
-        source.packs shouldBe listOf(PackInfo("demo", 10))
+        source.plainPacks() shouldBe listOf(PackInfo("demo", 10))
         source.files.map { it.id } shouldBe
             listOf("box", "templates/base", "templates/loud", "values", "demo:crate")
     }
