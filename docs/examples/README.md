@@ -1,11 +1,11 @@
-# Примеры Quill
+# Quill examples
 
-Тестовая категория `things` — нейтральный словарь без Minecraft. Тесты регистрируют для неё схему (`key("name")`, `key("size", int)`, `key("lock", duration)`, `key("tags", list(text))`, `key("weights", map(formula))`, `key("on", handlers(TestEvents))`) и события `start`, `tick{every}`, `finish`.
+The test category `things` is a neutral vocabulary without Minecraft. The tests register for it a schema (`key("name")`, `key("size", int)`, `key("lock", duration)`, `key("tags", list(text))`, `key("weights", map(formula))`, `key("on", handlers(TestEvents))`) and the events `start`, `tick{every}`, `finish`.
 
-| Файл | Что проверяет |
+| File | What it checks |
 | --- | --- |
-| `things/templates/base.yml` | `abstract`, `params`, `${…}` в строке и как целое значение |
-| `things/templates/loud.yml` | второй шаблон для порядка `extends` |
-| `things/box.yml` | наследование от двух шаблонов, суффиксы `+`, `-`, `!`, `~`, `"*1.5"`, слияние `on:` |
-| `things/values.yml` | все типы значений из SPEC §4 |
-| `packs/demo/` | префикс пака, приоритет, патч чужого файла |
+| `things/templates/base.yml` | `abstract`, `params`, `${…}` in a string and as a whole value |
+| `things/templates/loud.yml` | a second template for the order of `extends` |
+| `things/box.yml` | inheritance from two templates, the suffixes `+`, `-`, `!`, `~`, `"*1.5"`, merging of `on:` |
+| `things/values.yml` | all value types from SPEC §4 |
+| `packs/demo/` | pack prefix, priority, a patch of a file of another pack |

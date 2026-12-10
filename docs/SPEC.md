@@ -1,94 +1,94 @@
-# Спецификация Quill
+# Quill specification
 
-Контракт библиотеки для потребителей (Manna, MAnimals). Правила с кодами `R-…` проверяются тестами с тегом кода. Если потребителю нужно то, чего здесь нет, — это вопрос владельцу библиотеки, а не правка «по месту».
+The library contract for consumers (Manna, MAnimals). Rules with `R-…` codes are checked by tests tagged with the code. If a consumer needs something that is not here, that is a question for the library owner, not an edit "in place".
 
-Принцип: Quill даёт **механизм** (разбор, слияние, типы, выражения, действия), потребитель даёт **словарь** (свои категории файлов, ключи схем, функции, переменные, механики, события, единицы времени).
+Principle: Quill gives the **mechanism** (parsing, merging, types, expressions, actions), the consumer gives the **vocabulary** (its own file categories, schema keys, functions, variables, mechanics, events, time units).
 
-## 1. Модули и публичные интерфейсы
+## 1. Modules and public interfaces
 
-| Модуль | Пакет | Главное |
+| Module | Package | Main |
 | --- | --- | --- |
-| `quill-core` | `dev.roxandi.quill.core` | `SourcePos`, `RawNode`, `Diagnostic`, `DiagnosticSink`, `YamlLoader`, `ContentSource`, `Category`, `TemplateResolver`, `Merger`, `ValueType<T>`, `ValueRegistry`, типы значений (§4), `Schema` и `SchemaRegistry`, `JsonSchemaExporter`, `ContentCompiler`, `ContentSnapshot`, `ConfigMigration`, `Clock`, `RandomSource` |
-| `quill-expr` | `dev.roxandi.quill.expr` | `ExprEngine`, `ExprScope` (переменные и функции с типами), `CompiledExpr<T>`, `ShorthandTranslator`, `ExprContext` |
+| `quill-core` | `dev.roxandi.quill.core` | `SourcePos`, `RawNode`, `Diagnostic`, `DiagnosticSink`, `YamlLoader`, `ContentSource`, `Category`, `TemplateResolver`, `Merger`, `ValueType<T>`, `ValueRegistry`, value types (§4), `Schema` and `SchemaRegistry`, `JsonSchemaExporter`, `ContentCompiler`, `ContentSnapshot`, `ConfigMigration`, `Clock`, `RandomSource` |
+| `quill-expr` | `dev.roxandi.quill.expr` | `ExprEngine`, `ExprScope` (variables and functions with types), `CompiledExpr<T>`, `ShorthandTranslator`, `ExprContext` |
 | `quill-actions` | `dev.roxandi.quill.actions` | `ActionParser`, `MechanicDef`, `TargeterDef`, `EventDef`, `ActionRegistry`, `CompiledAction`, `ActionPlan`, `HandlerSet`, `ActionRuntime`, `ActionHost` |
 | `quill-testkit` | `dev.roxandi.quill.testkit` | `VirtualClock`, `SeededRandom`, `GoldenFile`, `FixtureLoader`, `DiagnosticsAssert`, `FakeActionHost` |
 
-Зависимости: `quill-expr` → `quill-core`; `quill-actions` → `quill-core`, `quill-expr`; `quill-testkit` → все три.
+Dependencies: `quill-expr` → `quill-core`; `quill-actions` → `quill-core`, `quill-expr`; `quill-testkit` → all three.
 
-`Clock` — единственный источник времени: `nowMillis`, `zone`, `ticks`; тик — 50 мс (`MILLIS_PER_TICK`), 20 тиков в секунду, другая частота у потребителя — своя реализация `Clock`. `RandomSource` — единственный источник случайности: `nextDouble()`, `nextInt(bound)` равномерно в `[0, bound)`, `fork(key: Long)` даёт поток, зависящий только от seed и ключа, не от предыдущих бросков.
+`Clock` is the only source of time: `nowMillis`, `zone`, `ticks`; a tick is 50 ms (`MILLIS_PER_TICK`), 20 ticks per second, a different rate at a consumer means its own `Clock` implementation. `RandomSource` is the only source of randomness: `nextDouble()`, `nextInt(bound)` uniformly in `[0, bound)`, `fork(key: Long)` gives a stream that depends only on the seed and the key, not on the previous draws.
 
 ```text
-Потребитель (Manna)
-  ├─ регистрирует категории: drops/, loot/, schedules/ …        → ContentCompiler
-  ├─ регистрирует схемы ключей                                  → SchemaRegistry
-  ├─ регистрирует функции и переменные выражений                → ExprScope
-  ├─ регистрирует механики, таргетеры, события                  → ActionRegistry
-  └─ получает ContentSnapshot (неизменяемый) + список Diagnostic
+Consumer (Manna)
+  ├─ registers categories: drops/, loot/, schedules/ …       → ContentCompiler
+  ├─ registers key schemas                                   → SchemaRegistry
+  ├─ registers expression functions and variables            → ExprScope
+  ├─ registers mechanics, targeters, events                  → ActionRegistry
+  └─ gets a ContentSnapshot (immutable) + a list of Diagnostic
 ```
 
-## 2. Источники и YAML (R-CFG-01…03)
+## 2. Sources and YAML (R-CFG-01…03)
 
-- **R-CFG-01.** Парсер — snakeyaml-engine (YAML 1.2). `on`, `yes`, `no`, `off` — строки, не boolean. Каждый узел `RawNode` (`MapNode`, `ListNode`, `ScalarNode`) хранит `SourcePos(file, line, column)`; строки и колонки с 1.
-- **R-CFG-02.** `ContentSource` — дерево файлов: корневая папка плагина и папки паков. Потребитель регистрирует `Category(name = "drops", dir = "drops")`. Id файла = путь от корня категории без расширения, разделитель `/`: `drops/templates/sky_crate.yml` → `templates/sky_crate`. Ключ `id:` внутри необязателен; допускается локальная запись (`frost`) и запись с префиксом пака (`winter:frost`), расхождение с путём — `QL-CFG-002`. Пак описывается `pack.yml`: `id` (по умолчанию — имя папки пака), `priority` (целое, по умолчанию 0), `requires` (список id паков). Пустой `pack.yml` — пак со значениями по умолчанию; неверный `pack.yml` (не карта, `priority` не целое, `requires` не список строк) — `QL-CFG-041`, пак не загружается.
-- **R-CFG-03.** Файл пака получает префикс пака: `packs/winter/drops/frost.yml` → `winter:frost`. Ссылки без префикса ищутся сначала в своём паке, потом в корне. Цепочка `requires` разрешается независимо от порядка папок; цикл или отсутствующий пак оставляют пак незагруженным — `QL-CFG-040` на ключе `requires`.
+- **R-CFG-01.** The parser is snakeyaml-engine (YAML 1.2). `on`, `yes`, `no`, `off` are strings, not booleans. Every `RawNode` (`MapNode`, `ListNode`, `ScalarNode`) stores a `SourcePos(file, line, column)`; lines and columns start at 1.
+- **R-CFG-02.** `ContentSource` is a tree of files: the plugin root folder and the pack folders. The consumer registers `Category(name = "drops", dir = "drops")`. The id of a file = the path from the category root without the extension, separator `/`: `drops/templates/sky_crate.yml` → `templates/sky_crate`. The `id:` key inside is optional; a local entry (`frost`) and an entry with a pack prefix (`winter:frost`) are allowed, a mismatch with the path is `QL-CFG-002`. A pack is described by `pack.yml`: `id` (by default — the pack folder name), `priority` (an integer, default 0), `requires` (a list of pack ids). An empty `pack.yml` is a pack with default values; a bad `pack.yml` (not a map, `priority` not an integer, `requires` not a list of strings) is `QL-CFG-041`, the pack is not loaded.
+- **R-CFG-03.** A pack file gets the pack prefix: `packs/winter/drops/frost.yml` → `winter:frost`. References without a prefix are looked up first in their own pack, then in the root. The `requires` chain is resolved regardless of folder order; a cycle or a missing pack leaves the pack unloaded — `QL-CFG-040` on the `requires` key.
 
-## 3. Шаблоны и слияние (R-CFG-04…09)
+## 3. Templates and merging (R-CFG-04…09)
 
-- **R-CFG-04.** `extends: [a, b]` применяется слева направо, при совпадении ключей побеждает последний; затем сам файл. Ссылка — id в той же категории. Цикл — `QL-CFG-010` с путём цикла; неизвестный шаблон — `QL-CFG-012`.
-- **R-CFG-05.** `abstract: true` — шаблон: компилируется только в составе потомков, в списки объектов потребителя не попадает.
-- **R-CFG-06.** `params:` шаблона объявляют параметры со значениями по умолчанию; потомок задаёт свои `params` (слияние по ключам). Подстановка `${имя}` — в любом строковом значении и как целое значение узла (`lock: ${lock}` берёт тип значения параметра). Неизвестный `${…}` — `QL-CFG-011`. Тип параметра выводится из значения по умолчанию; несовпадение — `QL-CFG-021`. Константы `${имя}` также берутся из карты констант потребителя (например, `config.yml → constants`); параметр шаблона перекрывает константу.
-- **R-CFG-07.** Слияние: карты — вглубь; списки и скаляры — замена. Суффиксы ключа:
+- **R-CFG-04.** `extends: [a, b]` is applied left to right, on matching keys the last one wins; then the file itself. A reference is an id in the same category. A cycle is `QL-CFG-010` with the cycle path; an unknown template is `QL-CFG-012`.
+- **R-CFG-05.** `abstract: true` marks a template: it is compiled only as part of its descendants and does not get into the consumer's object lists.
+- **R-CFG-06.** `params:` of a template declare parameters with default values; a descendant sets its own `params` (merge by keys). Substitution `${name}` works in any string value and as a whole node value (`lock: ${lock}` takes the type of the parameter value). An unknown `${…}` is `QL-CFG-011`. The type of a parameter is inferred from the default value; a mismatch is `QL-CFG-021`. Constants `${name}` are also taken from the consumer's constants map (for example, `config.yml → constants`); a template parameter overrides a constant.
+- **R-CFG-07.** Merging: maps go deep; lists and scalars are replaced. Key suffixes:
 
-| Запись | Результат |
+| Entry | Result |
 | --- | --- |
-| `list: [a]` | заменить список |
-| `list+: [b]` | добавить в конец |
-| `list-: [a]` | убрать элементы (сравнение по нормализованному значению) |
-| `map!: {…}` | заменить карту целиком |
-| `key: ~` | удалить унаследованный ключ |
-| `num: "*1.5"` | умножить унаследованное число (`"+5"`, `"-5"` — прибавить, вычесть) |
+| `list: [a]` | replace the list |
+| `list+: [b]` | append to the end |
+| `list-: [a]` | remove the elements (compared by normalized value) |
+| `map!: {…}` | replace the map entirely |
+| `key: ~` | delete the inherited key |
+| `num: "*1.5"` | multiply the inherited number (`"+5"`, `"-5"` — add, subtract) |
 
-  Суффикс на ключе, которого нет у предка, — предупреждение `QL-CFG-013`, значение применяется как обычное.
-- **R-CFG-08.** Слои: потребитель передаёт упорядоченный список слоёв (`defaults` → шаблоны по `extends` → файл → его собственные доп. слои, например `worlds/<мир>.yml` у MAnimals). Quill применяет R-CFG-07 к каждому слою по порядку.
-- **R-CFG-09.** Патчи паков: `packs/<id>/patches/<категория>/<id файла>.yml` применяются к чужому файлу по R-CFG-07 после основного слияния, в порядке `priority` паков (`pack.yml`), при равенстве — по id пака.
+  A suffix on a key that the parent does not have is warning `QL-CFG-013`, the value is applied as usual.
+- **R-CFG-08.** Layers: the consumer passes an ordered list of layers (`defaults` → templates by `extends` → the file → its own extra layers, for example `worlds/<world>.yml` in MAnimals). Quill applies R-CFG-07 to every layer in order.
+- **R-CFG-09.** Pack patches: `packs/<id>/patches/<category>/<file id>.yml` are applied to a file of another pack by R-CFG-07 after the main merge, in the order of pack `priority` (`pack.yml`), on a tie — by pack id.
 
-## 4. Типы значений (R-VAL)
+## 4. Value types (R-VAL)
 
-`ValueRegistry` содержит встроенные типы и типы потребителя. Каждый тип: `parse(node): Result<T>`, `format(T): String`, описание для JSON Schema.
+`ValueRegistry` contains the built-in types and the consumer's types. Every type: `parse(node): Result<T>`, `format(T): String`, a description for JSON Schema.
 
-| Тип | Запись | Пример | Kotlin |
+| Type | Entry | Example | Kotlin |
 | --- | --- | --- | --- |
-| Целое, дробное, строка, boolean | — | `3`, `0.5`, `"x"`, `true` | `Int`, `Double`, `String`, `Boolean` |
-| Длительность | `t`, `s`, `m`, `h`, `d` + единицы потребителя | `30s`, `20t`, `1h30m` | `QDuration` (тики и миллисекунды) |
-| Скорость | число / длительность | `6/s`, `4/h` | `Rate` |
-| Отношение | число / единица потребителя | `6/4b` | `Ratio` |
-| Диапазон | `от..до` | `0.8s..2.5s`, `3..6` | `QRange<T>` |
-| Распределение | функции | `normal(1.0, 0.1)`, `uniform(2, 5)`, `weighted{a: 3, b: 1}` | `Distribution` |
-| Шанс | доля или процент | `0.05`, `5%` | `Chance` |
-| Id | `ns:path` или `path` | `minecraft:barrel`, `roseloot:dungeon` | `QId` |
-| Тег | `#имя` | `#manna:open` | `QTag` |
-| Цвет | `#rrggbb`, `#aarrggbb`, имя из таблицы MiniMessage | `"#ff9f1a"`, `gold` | `QColor` |
-| Время суток | `HH:mm` | `18:00` | `LocalTime` |
-| Окно времени | `HH:mm-HH:mm`, может переходить через полночь | `"22:00-02:00"` | `TimeWindow` |
-| День недели | `MON…SUN` | `SAT` | `DayOfWeek` |
-| Cron | 5 полей: минута, час, день месяца, месяц, день недели | `"0 18 * * FRI"` | `CronExpr` |
-| Формула | строка с `=` в начале (§6) | `"=online > 25 ? 10 : 0"` | `CompiledExpr<T>` |
-| Перечисление | значения из `enum` потребителя, регистр не важен | `virtual` | `E` |
+| Integer, decimal, string, boolean | — | `3`, `0.5`, `"x"`, `true` | `Int`, `Double`, `String`, `Boolean` |
+| Duration | `t`, `s`, `m`, `h`, `d` + consumer units | `30s`, `20t`, `1h30m` | `QDuration` (ticks and milliseconds) |
+| Rate | number / duration | `6/s`, `4/h` | `Rate` |
+| Ratio | number / consumer unit | `6/4b` | `Ratio` |
+| Range | `from..to` | `0.8s..2.5s`, `3..6` | `QRange<T>` |
+| Distribution | functions | `normal(1.0, 0.1)`, `uniform(2, 5)`, `weighted{a: 3, b: 1}` | `Distribution` |
+| Chance | a share or a percentage | `0.05`, `5%` | `Chance` |
+| Id | `ns:path` or `path` | `minecraft:barrel`, `roseloot:dungeon` | `QId` |
+| Tag | `#name` | `#manna:open` | `QTag` |
+| Color | `#rrggbb`, `#aarrggbb`, a name from the MiniMessage table | `"#ff9f1a"`, `gold` | `QColor` |
+| Time of day | `HH:mm` | `18:00` | `LocalTime` |
+| Time window | `HH:mm-HH:mm`, may cross midnight | `"22:00-02:00"` | `TimeWindow` |
+| Day of week | `MON…SUN` | `SAT` | `DayOfWeek` |
+| Cron | 5 fields: minute, hour, day of month, month, day of week | `"0 18 * * FRI"` | `CronExpr` |
+| Formula | a string with `=` at the start (§6) | `"=online > 25 ? 10 : 0"` | `CompiledExpr<T>` |
+| Enum | values from the consumer's `enum`, case does not matter | `virtual` | `E` |
 
-Тип значения — это `ValueType<T>`: `parse(node, sink): T?` сообщает о неверной записи в `DiagnosticSink`, `format(T)` даёт текст, из которого `parse` возвращает равное значение (R-VAL-01), а `schema: ValueSchema` описывает текст для JSON Schema (R-SCM-04). `ValueRegistry` содержит встроенные типы и принимает типы потребителя (`register`); единицы длительности и единицы отношения (`b` в `6/4b`) потребитель добавляет через `registerDurationUnit` и `registerRatioUnit`, занятый символ — исключение при регистрации (R-VAL-02). `QDuration` хранит целые тики и переводит их в миллисекунды по `MILLIS_PER_TICK`.
+A value type is a `ValueType<T>`: `parse(node, sink): T?` reports a bad entry to the `DiagnosticSink`, `format(T)` gives the text from which `parse` returns an equal value (R-VAL-01), and `schema: ValueSchema` describes the text for JSON Schema (R-SCM-04). `ValueRegistry` contains the built-in types and accepts consumer types (`register`); the consumer adds duration units and ratio units (`b` in `6/4b`) through `registerDurationUnit` and `registerRatioUnit`, a taken symbol is an exception at registration (R-VAL-02). `QDuration` stores whole ticks and converts them to milliseconds by `MILLIS_PER_TICK`.
 
-`Distribution` — иерархия без параметра типа: `Normal(mean, deviation)` и `Uniform(from, to)` для чисел, `Weighted(weights)` для выбора метки по весу. Цвет — `#rrggbb`, `#aarrggbb` или одно из 16 имён MiniMessage (`black`, `dark_blue` … `white`). Cron и окно времени зарегистрированы встроенными типами `cron` и `time-window`.
+`Distribution` is a hierarchy without a type parameter: `Normal(mean, deviation)` and `Uniform(from, to)` for numbers, `Weighted(weights)` for choosing a label by weight. A color is `#rrggbb`, `#aarrggbb` or one of the 16 MiniMessage names (`black`, `dark_blue` … `white`). Cron and the time window are registered as the built-in types `cron` and `time-window`.
 
-- **R-VAL-01.** Каждый тип выполняет свойство `parse(format(x)) == x` (тест-свойство для длительностей, скоростей, диапазонов, шансов, цветов, окон, cron).
-- **R-VAL-02.** Единицы длительности расширяются потребителем: `registerDurationUnit("gd", ticks = 24_000)`. Конфликт имён единиц — ошибка регистрации (исключение при старте, не диагностика).
-- **R-VAL-03.** Диапазон `a..b` с `a > b` — `QL-CFG-023`. Случайное значение из диапазона берётся только в момент использования и только через `RandomSource`.
-- **R-VAL-04.** `CronExpr.next(after: ZonedDateTime): ZonedDateTime` — детерминированно, учитывает переход на летнее время (пропущенный час — ближайший следующий момент, повторённый — первый). Поддерживаются `*`, списки `a,b`, диапазоны `a-b`, шаг `*/n` и `a-b/n`, имена `MON…SUN`, `JAN…DEC`. День недели: `MON=1…SUN=7`, `0` — тоже воскресенье. Если ограничены и день месяца, и день недели, совпадает любой из них (как в crontab). Неверное выражение — `QL-CFG-024`; выражение, которое не срабатывает ни разу за 9 лет (например, `0 0 31 2 *`), — тоже `QL-CFG-024`, поэтому `next` на разобранном значении не бросает.
-- **R-VAL-05.** `TimeWindow.contains(LocalTime)` включает начало и не включает конец; окно через полночь (`22:00-02:00`) работает.
-- **R-VAL-06.** Неверная запись любого типа — `QL-CFG-021` с позицией и примером правильной записи в подсказке.
+- **R-VAL-01.** Every type satisfies the property `parse(format(x)) == x` (a property test for durations, rates, ranges, chances, colors, windows, cron).
+- **R-VAL-02.** Duration units are extended by the consumer: `registerDurationUnit("gd", ticks = 24_000)`. A conflict of unit names is a registration error (an exception at startup, not a diagnostic).
+- **R-VAL-03.** A range `a..b` with `a > b` is `QL-CFG-023`. A random value from a range is taken only at the moment of use and only through `RandomSource`.
+- **R-VAL-04.** `CronExpr.next(after: ZonedDateTime): ZonedDateTime` is deterministic and takes the daylight saving time transition into account (a skipped hour is the nearest next moment, a repeated one is the first). Supported: `*`, lists `a,b`, ranges `a-b`, step `*/n` and `a-b/n`, names `MON…SUN`, `JAN…DEC`. Day of week: `MON=1…SUN=7`, `0` is Sunday too. If both the day of month and the day of week are restricted, either of them matching is enough (as in crontab). A bad expression is `QL-CFG-024`; an expression that never fires in 9 years (for example, `0 0 31 2 *`) is also `QL-CFG-024`, so `next` on a parsed value does not throw.
+- **R-VAL-05.** `TimeWindow.contains(LocalTime)` includes the start and excludes the end; a window across midnight (`22:00-02:00`) works.
+- **R-VAL-06.** A bad entry of any type is `QL-CFG-021` with the position and an example of the correct entry in the hint.
 
-## 5. Схемы и валидация (R-SCM)
+## 5. Schemas and validation (R-SCM)
 
-Потребитель описывает ключи категорий Kotlin-DSL:
+The consumer describes the keys of a category with a Kotlin DSL:
 
 ```kotlin
 schema("drops") {
@@ -96,48 +96,48 @@ schema("drops") {
     key("rows", int(1..6), default = 3)
     key("phases") { key("landed") { key("lock", duration()) } }
     key("on", handlers(events = MannaEvents))
-    open("params")                       // произвольные ключи
+    open("params")                       // arbitrary keys
 }
 ```
 
-- **R-SCM-01.** Неизвестный ключ — предупреждение `QL-CFG-020` с подсказкой ближайшего известного (расстояние Левенштейна ≤ 2).
-- **R-SCM-02.** Неверный тип — `QL-CFG-021`; нет обязательного ключа — `QL-CFG-022` (проверяется после слияния и только у неабстрактных файлов).
-- **R-SCM-03.** Схему секции могут дополнять модули потребителя (`extend("drops") { … }`) до компиляции контента; повтор ключа — ошибка регистрации.
-- **R-SCM-04.** `JsonSchemaExporter` выдаёт JSON Schema (draft 2020-12) для каждой категории — для автодополнения в IDE. Golden-тест на схему примеров.
-- **R-SCM-05.** Ключ может быть помечен `requiresFeature("worldguard")`. Если потребитель сообщил, что фича недоступна (плагина нет), — предупреждение `QL-CFG-030 «нужен X»`, правило с этим ключом выключается, остальное грузится.
+- **R-SCM-01.** An unknown key is warning `QL-CFG-020` with a hint of the nearest known one (Levenshtein distance ≤ 2).
+- **R-SCM-02.** A wrong type is `QL-CFG-021`; a missing required key is `QL-CFG-022` (checked after merging and only for non-abstract files).
+- **R-SCM-03.** Consumer modules can extend the schema of a section (`extend("drops") { … }`) before the content is compiled; a repeated key is a registration error.
+- **R-SCM-04.** `JsonSchemaExporter` emits a JSON Schema (draft 2020-12) for every category — for autocompletion in an IDE. A golden test on the schema of the examples.
+- **R-SCM-05.** A key can be marked `requiresFeature("worldguard")`. If the consumer reported that the feature is unavailable (the plugin is missing) — warning `QL-CFG-030 "X is required"`, the rule with this key is turned off, the rest loads.
 
-## 6. Выражения (R-EXP)
+## 6. Expressions (R-EXP)
 
-Условия и формулы считает Apache Commons JEXL 3. Поверх него — короткая запись.
+Conditions and formulas are computed by Apache Commons JEXL 3. On top of it — a shorthand.
 
-- **R-EXP-01.** Короткая запись переводится в JEXL при компиляции:
+- **R-EXP-01.** The shorthand is translated to JEXL at compile time:
 
-| Короткая запись | JEXL |
+| Shorthand | JEXL |
 | --- | --- |
-| `a = b` (одиночный `=` вне `==`, `!=`, `<=`, `>=`) | `a == b` |
+| `a = b` (a single `=` outside `==`, `!=`, `<=`, `>=`) | `a == b` |
 | `&`, `\|` | `&&`, `\|\|` |
 | `x in 0.2..0.5` | `(x >= 0.2 && x <= 0.5)` |
 | `x between a and b` | `(x >= a && x <= b)` |
 | `x in [rest, sleep]` | `x =~ ['rest', 'sleep']` |
-| голое слово справа от сравнения со строковой переменной (`phase == announced`) | `phase == 'announced'` |
-| длительность в выражении (`30s`, `2m`) | число в базовой единице, которую выбрал потребитель (тики или мс) |
-| `#имя` | `tag('имя')` |
+| a bare word to the right of a comparison with a string variable (`phase == announced`) | `phase == 'announced'` |
+| a duration in an expression (`30s`, `2m`) | a number in the base unit the consumer chose (ticks or ms) |
+| `#name` | `tag('name')` |
 
-  Полный синтаксис JEXL тоже принимается. Перевод покрыт golden-таблицей «вход → JEXL».
-- **R-EXP-02.** Переменные и функции регистрирует потребитель в `ExprScope` с типами: `variable("online", Int)`, `function("players_near", args = [Location, Double], returns = Int)`. Точечные имена (`drop.tier`, `announce.precise`) поддерживаются как переменные-объекты с объявленными полями.
-- **R-EXP-03.** Песочница: свой `JexlPermissions` — видны только объекты-фасады, которые зарегистрировал потребитель, и функции scope. `JexlFeatures` выключают циклы, присваивания, создание объектов, лямбды, прагмы, импорт, `new`. Тест: `''.getClass()`, `new('java.io.File','x')`, `x = 1` (в полном синтаксисе), `for(...)`, `while(...)` → `QL-EXP-010`.
-- **R-EXP-04.** Типы проверяются при компиляции по сигнатурам scope: неизвестное имя — `QL-EXP-001` с подсказкой; неверное число или тип аргументов — `QL-EXP-003`; аргумент вне допустимого набора (потребитель задал перечисление) — `QL-EXP-002`. Ожидался boolean, а выражение даёт число — `QL-EXP-004`.
-- **R-EXP-05.** Выражение компилируется один раз в `CompiledExpr<T>`; при вычислении строка не разбирается. Вычисление потокобезопасно: каждый вызов получает свой `ExprContext`.
-- **R-EXP-06.** Ошибка при вычислении (деление на ноль, null) не бросает исключение наружу: условие = `false`, формула = значение по умолчанию поля; предупреждение в `DiagnosticSink` не чаще раза в минуту на выражение (`QL-EXP-020`).
-- **R-EXP-07.** `random()` в выражениях берётся из `RandomSource` контекста.
-- **R-EXP-08.** Список условий (`conditions: [a, b]`) = `a && b`; карта `any: [...]` / `all: [...]` / `not: …` — логические группы. Всё компилируется в одно выражение.
+  The full JEXL syntax is accepted too. The translation is covered by a golden table "input → JEXL".
+- **R-EXP-02.** The consumer registers variables and functions in `ExprScope` with types: `variable("online", Int)`, `function("players_near", args = [Location, Double], returns = Int)`. Dotted names (`drop.tier`, `announce.precise`) are supported as object variables with declared fields.
+- **R-EXP-03.** Sandbox: its own `JexlPermissions` — only facade objects registered by the consumer and the scope functions are visible. `JexlFeatures` turn off loops, assignments, object creation, lambdas, pragmas, imports, `new`. Test: `''.getClass()`, `new('java.io.File','x')`, `x = 1` (in the full syntax), `for(...)`, `while(...)` → `QL-EXP-010`.
+- **R-EXP-04.** Types are checked at compile time against the scope signatures: an unknown name is `QL-EXP-001` with a hint; a wrong number or type of arguments is `QL-EXP-003`; an argument outside the allowed set (the consumer declared an enum) is `QL-EXP-002`. A boolean was expected and the expression gives a number — `QL-EXP-004`.
+- **R-EXP-05.** An expression is compiled once into `CompiledExpr<T>`; the string is not parsed at evaluation time. Evaluation is thread-safe: every call gets its own `ExprContext`.
+- **R-EXP-06.** An evaluation error (division by zero, null) does not throw an exception to the caller: a condition is `false`, a formula is the default value of the field; a warning in the `DiagnosticSink` no more than once a minute per expression (`QL-EXP-020`).
+- **R-EXP-07.** `random()` in expressions comes from the context's `RandomSource`.
+- **R-EXP-08.** A list of conditions (`conditions: [a, b]`) is `a && b`; the map `any: [...]` / `all: [...]` / `not: …` holds logical groups. Everything is compiled into one expression.
 
-## 7. Строки действий и блоки `on:` (R-ACT)
+## 7. Action strings and `on:` blocks (R-ACT)
 
 ```text
 action := mechanic ['{' args '}'] [SP '@' targeter ['{' args '}']] [SP '?' condition] [SP '~' delay]
 args   := arg (',' SP? arg)*        arg := key '=' value
-value  := число | длительность | слово | '"…"' | "'…'" | '[' список ']'
+value  := number | duration | word | '"…"' | "'…'" | '[' list ']'
 ```
 
 ```text
@@ -146,70 +146,70 @@ sound{s=entity.generic.explode, volume=2} @here
 command{cmd="rg remove manna_{drop.id}"} ~2s
 ```
 
-- **R-ACT-01.** Механики, таргетеры и события регистрирует потребитель в `ActionRegistry`: `MechanicDef(name, args = schema, targeters = …)`, `TargeterDef(name, args)`, `EventDef(name, args, provides = [переменные])`.
-- **R-ACT-02.** Длинная форма — карта: `- mechanic: sound`, аргументы ключами, `target:`, `if:`, `delay:`. Короткая и длинная формы компилируются в один `CompiledAction`.
-- **R-ACT-03.** Поток: `- sequence: [ … ]` (по порядку, с `delay{…}` внутри), `- random: { weights… }`, `- chance: 30%` + `do:`, `- repeat: {times, every}` + `do:`, `- if: …` + `then:` / `else:`.
-- **R-ACT-04.** Действия пишутся **блочными** списками. Строка действия внутри flow-нотации (`[ … ]`, `{ … }`) без кавычек ломает YAML — подсказка в `QL-CFG-001` указывает на это. Строка действия, в которой есть «двоеточие + пробел» (`cmd="say Груз: {area}"`), берётся в одинарные кавычки целиком: `- 'command{cmd="say Груз: {area}"}'`. `${…}` как значение внутри flow-карты тоже пишется в кавычках: `{ lock: "${lock}" }`.
-- **R-ACT-05.** Блок `on:` — карта «событие → список действий». Событие с аргументами пишется `countdown{at=30s}` или `player_enter{r=16}`. Неизвестное событие, механика, таргетер — `QL-ACT-011` с подсказкой; неверный аргумент — `QL-ACT-012`.
-- **R-ACT-06.** Условие `?…` и значения аргументов видят переменные, которые объявило событие (`provides`), плюс общий scope потребителя. Ссылка на переменную, которой событие не даёт, — `QL-ACT-013`.
-- **R-ACT-07.** Подстановки `{имя}` в строковых аргументах — переменные scope и события; разрешаются в момент выполнения. Неизвестная подстановка — `QL-ACT-014` при компиляции.
-- **R-ACT-08.** Выполнение: `ActionRuntime.run(plan, ctx, host)` вызывает `ActionHost.execute(mechanic, args, targets)`, `ActionHost.resolve(targeter, args, ctx)`, `ActionHost.schedule(delay, task)`. Задержки и потоки исполнения — забота хоста. Пустой результат таргетера — действие пропускается без ошибки.
-- **R-ACT-09.** Исключение в механике не прерывает остальные действия списка; хост получает `QL-ACT-020` с именем механики и позицией в YAML.
-- **R-ACT-10.** Слияние `on:` идёт по R-CFG-07: `land+:` добавляет действия к унаследованным, `land:` заменяет.
+- **R-ACT-01.** The consumer registers mechanics, targeters and events in `ActionRegistry`: `MechanicDef(name, args = schema, targeters = …)`, `TargeterDef(name, args)`, `EventDef(name, args, provides = [variables])`.
+- **R-ACT-02.** The long form is a map: `- mechanic: sound`, arguments as keys, `target:`, `if:`, `delay:`. The short and the long form are compiled into one `CompiledAction`.
+- **R-ACT-03.** Flow: `- sequence: [ … ]` (in order, with `delay{…}` inside), `- random: { weights… }`, `- chance: 30%` + `do:`, `- repeat: {times, every}` + `do:`, `- if: …` + `then:` / `else:`.
+- **R-ACT-04.** Actions are written as **block** lists. An action string inside flow notation (`[ … ]`, `{ … }`) without quotes breaks YAML — the hint in `QL-CFG-001` points to this. An action string that contains "colon + space" (`cmd="say Cargo: {area}"`) is put into single quotes entirely: `- 'command{cmd="say Cargo: {area}"}'`. `${…}` as a value inside a flow map is also quoted: `{ lock: "${lock}" }`.
+- **R-ACT-05.** The `on:` block is a map "event → list of actions". An event with arguments is written `countdown{at=30s}` or `player_enter{r=16}`. An unknown event, mechanic or targeter is `QL-ACT-011` with a hint; a bad argument is `QL-ACT-012`.
+- **R-ACT-06.** The condition `?…` and the argument values see the variables the event declared (`provides`), plus the consumer's common scope. A reference to a variable the event does not provide is `QL-ACT-013`.
+- **R-ACT-07.** Substitutions `{name}` in string arguments are scope and event variables; they are resolved at execution time. An unknown substitution is `QL-ACT-014` at compile time.
+- **R-ACT-08.** Execution: `ActionRuntime.run(plan, ctx, host)` calls `ActionHost.execute(mechanic, args, targets)`, `ActionHost.resolve(targeter, args, ctx)`, `ActionHost.schedule(delay, task)`. Delays and execution threads are the host's concern. An empty targeter result means the action is skipped without an error.
+- **R-ACT-09.** An exception in a mechanic does not interrupt the remaining actions of the list; the host gets `QL-ACT-020` with the mechanic name and the position in the YAML.
+- **R-ACT-10.** Merging of `on:` follows R-CFG-07: `land+:` adds actions to the inherited ones, `land:` replaces.
 
-## 8. Компиляция, снимки, перезагрузка, миграции
+## 8. Compilation, snapshots, reload, migrations
 
-- **R-CFG-10.** `ContentCompiler.compile(source): CompileResult(snapshot, diagnostics)`. Компиляция атомарна: при любой ошибке уровня error потребитель оставляет старый снимок; ошибки отдаются целиком.
-- **R-CFG-11.** Ошибки одного файла не мешают проверить остальные: собираются все диагностики за один проход.
-- **R-CFG-12.** `config-version` в каждом файле верхнего уровня. `ConfigMigration(from, to, transform)` — цепочка; перед записью копия кладётся в `.backup/<yyyy-MM-dd_HH-mm>/`; комментарии сохраняются (переписывание через узлы с позициями, а не через сериализацию дерева заново).
-- **R-CFG-13.** Строки для игроков — ключ языкового файла или литерал. Quill не знает про MiniMessage: тексты — строки, форматирование делает потребитель.
+- **R-CFG-10.** `ContentCompiler.compile(source): CompileResult(snapshot, diagnostics)`. Compilation is atomic: on any error-level error the consumer keeps the old snapshot; the errors are returned in full.
+- **R-CFG-11.** Errors of one file do not prevent checking the others: all diagnostics are collected in one pass.
+- **R-CFG-12.** `config-version` in every top-level file. `ConfigMigration(from, to, transform)` is a chain; before writing, a copy is put into `.backup/<yyyy-MM-dd_HH-mm>/`; comments are preserved (rewriting through nodes with positions, not by serializing the tree anew).
+- **R-CFG-13.** Strings for players are a language file key or a literal. Quill knows nothing about MiniMessage: texts are strings, the formatting is done by the consumer.
 
-## 9. Коды диагностик
+## 9. Diagnostic codes
 
-| Код | Уровень | Смысл |
+| Code | Level | Meaning |
 | --- | --- | --- |
-| `QL-CFG-001` | error | YAML не разбирается (с подсказкой про flow-нотацию, если похоже на R-ACT-04) |
-| `QL-CFG-002` | error | `id` не совпадает с путём файла |
-| `QL-CFG-010` | error | цикл `extends` |
-| `QL-CFG-011` | error | неизвестный `${param}` |
-| `QL-CFG-012` | error | шаблон из `extends` не найден |
-| `QL-CFG-013` | warning | суффикс слияния на ключе, которого нет у предка |
-| `QL-CFG-020` | warning | неизвестный ключ (с подсказкой) |
-| `QL-CFG-021` | error | неверный тип или запись значения |
-| `QL-CFG-022` | error | нет обязательного ключа |
-| `QL-CFG-023` | error | диапазон с началом больше конца |
-| `QL-CFG-024` | error | неверное cron-выражение |
-| `QL-CFG-030` | warning | ключ требует недоступную фичу (плагина нет) |
-| `QL-CFG-040` | error | пак не загружен: не выполнено `requires` |
-| `QL-CFG-041` | error | `pack.yml` неверен: пак не загружен |
-| `QL-CFG-050` | error | миграция конфига упала (файл не изменён) |
-| `QL-EXP-001` | error | неизвестная функция или переменная |
-| `QL-EXP-002` | error | аргумент вне допустимого набора |
-| `QL-EXP-003` | error | неверное число или тип аргументов |
-| `QL-EXP-004` | error | тип результата не тот (ожидался boolean) |
-| `QL-EXP-010` | error | запрещённая конструкция (песочница) |
-| `QL-EXP-020` | warning | ошибка при вычислении (лог не чаще раза в минуту) |
-| `QL-ACT-001` | error | строка действия не разбирается |
-| `QL-ACT-011` | error | неизвестное событие, механика или таргетер |
-| `QL-ACT-012` | error | неверный аргумент механики, таргетера или события |
-| `QL-ACT-013` | error | переменная недоступна в этом событии |
-| `QL-ACT-014` | error | неизвестная подстановка `{…}` |
-| `QL-ACT-020` | warning | механика бросила исключение при выполнении |
+| `QL-CFG-001` | error | YAML does not parse (with a hint about flow notation if it looks like R-ACT-04) |
+| `QL-CFG-002` | error | `id` does not match the file path |
+| `QL-CFG-010` | error | `extends` cycle |
+| `QL-CFG-011` | error | unknown `${param}` |
+| `QL-CFG-012` | error | a template from `extends` is not found |
+| `QL-CFG-013` | warning | a merge suffix on a key that the parent does not have |
+| `QL-CFG-020` | warning | unknown key (with a hint) |
+| `QL-CFG-021` | error | wrong type or entry of a value |
+| `QL-CFG-022` | error | required key is missing |
+| `QL-CFG-023` | error | a range whose start is greater than the end |
+| `QL-CFG-024` | error | bad cron expression |
+| `QL-CFG-030` | warning | a key requires an unavailable feature (the plugin is missing) |
+| `QL-CFG-040` | error | pack not loaded: `requires` is not satisfied |
+| `QL-CFG-041` | error | `pack.yml` is bad: the pack is not loaded |
+| `QL-CFG-050` | error | config migration failed (the file is not changed) |
+| `QL-EXP-001` | error | unknown function or variable |
+| `QL-EXP-002` | error | an argument outside the allowed set |
+| `QL-EXP-003` | error | wrong number or type of arguments |
+| `QL-EXP-004` | error | the result type is wrong (a boolean was expected) |
+| `QL-EXP-010` | error | forbidden construct (sandbox) |
+| `QL-EXP-020` | warning | evaluation error (logged no more than once a minute) |
+| `QL-ACT-001` | error | the action string does not parse |
+| `QL-ACT-011` | error | unknown event, mechanic or targeter |
+| `QL-ACT-012` | error | bad argument of a mechanic, targeter or event |
+| `QL-ACT-013` | error | the variable is not available in this event |
+| `QL-ACT-014` | error | unknown substitution `{…}` |
+| `QL-ACT-020` | warning | a mechanic threw an exception at execution |
 
-`Diagnostic(severity, code, message, pos, hint)`; `message` и `hint` — на английском, потребитель может перевести по коду. Новый код — в эту таблицу в том же PR.
+`Diagnostic(severity, code, message, pos, hint)`; `message` and `hint` are in English, the consumer can translate by code. A new code goes into this table in the same PR.
 
-Библиотека диагностику не форматирует: ни ANSI, ни MiniMessage. `Diagnostic` — данные, вывод — дело потребителя.
+The library does not format diagnostics: neither ANSI nor MiniMessage. `Diagnostic` is data, the output is the consumer's business.
 
-## 10. Белый список библиотек и сборка
+## 10. Library whitelist and build
 
-| Библиотека | Модуль | Как |
+| Library | Module | How |
 | --- | --- | --- |
-| Kotlin stdlib | все | `api` |
-| snakeyaml-engine | `quill-core` | `implementation`; потребитель перемещает пакет в своём shadow |
-| Apache Commons JEXL 3 | `quill-expr` | `implementation`; потребитель перемещает |
-| Тесты: JUnit 5, Kotest (assertions, property), Konsist, JMH | test | — |
-| Сборка: Kotlin Gradle plugin, Kover, detekt, ktlint-gradle, binary-compatibility-validator, `maven-publish`, `me.champeau.jmh` | build | — |
+| Kotlin stdlib | all | `api` |
+| snakeyaml-engine | `quill-core` | `implementation`; the consumer relocates the package in its shadow |
+| Apache Commons JEXL 3 | `quill-expr` | `implementation`; the consumer relocates |
+| Tests: JUnit 5, Kotest (assertions, property), Konsist, JMH | test | — |
+| Build: Kotlin Gradle plugin, Kover, detekt, ktlint-gradle, binary-compatibility-validator, `maven-publish`, `me.champeau.jmh` | build | — |
 
-- Группа `dev.roxandi.quill`, артефакты `quill-core`, `quill-expr`, `quill-actions`, `quill-testkit`. Версия — SemVer; до 1.0 минорная версия может ломать API с записью в `CHANGELOG.md`.
+- Group `dev.roxandi.quill`, artifacts `quill-core`, `quill-expr`, `quill-actions`, `quill-testkit`. The version is SemVer; before 1.0 a minor version may break the API with an entry in `CHANGELOG.md`.
 - `explicitApi()`, `allWarningsAsErrors`, toolchain 21, `-Xjsr305=strict`.
-- Публикация: `publishToMavenLocal` всегда; удалённый репозиторий — Q-L2.
+- Publishing: `publishToMavenLocal` always; a remote repository is Q-L2.
