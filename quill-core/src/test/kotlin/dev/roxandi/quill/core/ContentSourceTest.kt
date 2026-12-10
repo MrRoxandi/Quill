@@ -141,6 +141,8 @@ class ContentSourceTest {
         root.file("packs/high/pack.yml", "priority: high")
         root.file("packs/scalar/pack.yml", "requires: two")
         root.file("packs/list/pack.yml", "- a")
+        root.file("packs/arrayid/pack.yml", "id: [demo]")
+        root.file("packs/nested/pack.yml", "requires: [two, [three]]")
         root.file("packs/high/things/a.yml", "a: 1")
 
         val source = ContentSource(root, THINGS)
@@ -152,6 +154,8 @@ class ContentSourceTest {
         diagnostic.pos.line shouldBe 1
         source.sink.diagnostics.shouldHaveDiagnostic("QL-CFG-041", file = "packs/scalar/pack.yml")
         source.sink.diagnostics.shouldHaveDiagnostic("QL-CFG-041", file = "packs/list/pack.yml")
+        source.sink.diagnostics.shouldHaveDiagnostic("QL-CFG-041", file = "packs/arrayid/pack.yml")
+        source.sink.diagnostics.shouldHaveDiagnostic("QL-CFG-041", file = "packs/nested/pack.yml")
     }
 
     @Test

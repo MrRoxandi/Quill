@@ -98,18 +98,32 @@ public class ContentSource(
 
     private fun readPack(dir: Path): FoundPack? {
         val file = dir.resolve(PACK_FILE)
-        val path = "$packsDir/${dir.name}/$PACK_FILE"
         if (!file.isRegularFile()) return null
+        val path = "$packsDir/${dir.name}/$PACK_FILE"
         val result = YamlLoader.load(path, file.readText())
         sink.report(result.diagnostics)
-        if (result.diagnostics.any { it.severity == Severity.ERROR }) return null
-        val root = result.root
-        // An empty pack.yml is a pack with the defaults of R-CFG-02, a broken one is not a pack at all.
-        if (root == null) return FoundPack(dir, PackInfo(dir.name), SourcePos(path, 1, 1))
-        if (root !is MapNode) return invalid(path, "pack.yml must be a mapping of id, priority and requires", root)
-        val info = packInfo(root, dir.name, path) ?: return null
-        return FoundPack(dir, info, (root.entries["requires"]?.key ?: root).pos)
+        val broken = result.diagnostics.any { it.severity == Severity.ERROR }
+        return if (broken) {
+            null
+        } else {
+            packOf(result.root, dir.name, path)?.let { (info, pos) -> FoundPack(dir, info, pos) }
+        }
     }
+
+    /** The pack described by [root], with the place a missing requirement is reported at; null when it is invalid. */
+    private fun packOf(
+        root: RawNode?,
+        folder: String,
+        path: String,
+    ): Pair<PackInfo, SourcePos>? =
+        when (root) {
+            // An empty pack.yml is a pack with the defaults of R-CFG-02.
+            null -> PackInfo(folder) to SourcePos(path, 1, 1)
+
+            is MapNode -> packInfo(root, folder, path)?.let { it to (root.entries["requires"]?.key ?: root).pos }
+
+            else -> invalid(path, "pack.yml must be a mapping of id, priority and requires", root)
+        }
 
     private fun packInfo(
         map: MapNode,
@@ -117,23 +131,35 @@ public class ContentSource(
         path: String,
     ): PackInfo? {
         val idNode = map["id"]
-        val id = idNode as? ScalarNode
-        if (idNode != null && id == null) return invalid(path, "id of a pack must be text", idNode)
         val priorityNode = map["priority"]
-        val priority = (priorityNode as? ScalarNode)?.value?.toIntOrNull()
-        if (priorityNode != null && priority == null) {
-            return invalid(path, "priority of a pack must be a whole number", priorityNode)
-        }
         val requiresNode = map["requires"]
-        val requires = (requiresNode as? ListNode)?.items
-        if (requiresNode != null && (requires == null || requires.any { it !is ScalarNode })) {
-            return invalid(path, "requires of a pack must be a list of pack ids", requiresNode)
+        val problem =
+            when {
+                idNode != null && idNode !is ScalarNode -> {
+                    "id of a pack must be text" to idNode
+                }
+
+                priorityNode != null && (priorityNode as? ScalarNode)?.value?.toIntOrNull() == null -> {
+                    "priority of a pack must be a whole number" to priorityNode
+                }
+
+                requiresNode != null && (requiresNode !is ListNode || requiresNode.items.any { it !is ScalarNode }) -> {
+                    "requires of a pack must be a list of pack ids" to requiresNode
+                }
+
+                else -> {
+                    null
+                }
+            }
+        return if (problem != null) {
+            invalid(path, problem.first, problem.second)
+        } else {
+            PackInfo(
+                id = (idNode as? ScalarNode)?.value ?: folder,
+                priority = (priorityNode as? ScalarNode)?.value?.toIntOrNull() ?: 0,
+                requires = (requiresNode as? ListNode)?.items.orEmpty().mapNotNull { (it as? ScalarNode)?.value },
+            )
         }
-        return PackInfo(
-            id = id?.value ?: folder,
-            priority = priority ?: 0,
-            requires = requires?.mapNotNull { (it as? ScalarNode)?.value }.orEmpty(),
-        )
     }
 
     private fun <T> invalid(
