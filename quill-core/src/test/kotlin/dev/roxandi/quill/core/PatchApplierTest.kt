@@ -79,7 +79,7 @@ class PatchApplierTest {
     fun `a patched template changes its children and the child still wins`() {
         val templates = mapOf("templates/base" to yaml("{ a: plain, b: plain }", "things/templates/base.yml"))
         val applier = PatchApplier(listOf(patch("mod", 0, "things/templates/base.yml", "{ a: patched }")), sink)
-        val resolver = TemplateResolver(mapOf("things" to templates), patches = applier)
+        val resolver = TemplateResolver(mapOf("things" to templates), patches = applier, values = valueRegistry())
 
         val resolved =
             checkNotNull(resolver.resolve("things", "box", yaml("{ extends: templates/base, b: own }"), sink))

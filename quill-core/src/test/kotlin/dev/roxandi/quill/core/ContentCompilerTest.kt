@@ -210,6 +210,25 @@ class ContentCompilerTest {
     }
 
     @Test
+    @Tag("R-CFG-07")
+    fun `an empty key — an unknown key diagnostic, never an exception`(
+        @TempDir root: Path,
+    ) {
+        root.content(
+            "things/box.yml",
+            """
+            "": 1
+            name: box
+            """.trimIndent(),
+        )
+
+        val result = ContentCompiler(thingsRegistry()).compile(ContentSource(root, THINGS_CATEGORIES))
+
+        result.diagnostics.shouldHaveDiagnostic("QL-CFG-020", file = "things/box.yml", line = 1, column = 1)
+        plain(result.snapshot!!.find("things", "box")!!.tree["name"]) shouldBe "box"
+    }
+
+    @Test
     fun `a pack patch of a file of another pack — applied by priority`(
         @TempDir root: Path,
     ) {
@@ -251,6 +270,22 @@ class ContentCompilerTest {
 
         result.snapshot shouldBe null
         result.diagnostics.shouldHaveDiagnostic("QL-CFG-001", file = "packs/one/patches/things/frost.yml")
+    }
+
+    @Test
+    @Tag("R-CFG-09")
+    fun `a pack patch that matches no file — QL-CFG-042 at the patch`(
+        @TempDir root: Path,
+    ) {
+        root.content("packs/one/pack.yml", "id: one")
+        root.content("packs/one/things/frost.yml", "name: frost")
+        root.content("packs/one/patches/things/ghost.yml", "size: 3")
+
+        val result = ContentCompiler(thingsRegistry()).compile(ContentSource(root, THINGS_CATEGORIES))
+
+        result.snapshot shouldBe null
+        result.diagnostics.shouldHaveDiagnostic("QL-CFG-042", file = "packs/one/patches/things/ghost.yml")
+        result.diagnostics.size shouldBe 1
     }
 
     @Test

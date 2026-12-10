@@ -56,6 +56,9 @@ public enum class DiagnosticCode(
     /** A key needs a feature that the consumer does not have. */
     FEATURE_UNAVAILABLE("QL-CFG-030", Severity.WARNING),
 
+    /** A pack patch names a file that the content has none of, so it was never applied. */
+    PATCH_UNMATCHED("QL-CFG-042", Severity.ERROR),
+
     /** A config migration failed and the file was left untouched. */
     MIGRATION_FAILED("QL-CFG-050", Severity.ERROR),
 

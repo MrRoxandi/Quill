@@ -2,6 +2,7 @@ package dev.roxandi.quill.core
 
 import dev.roxandi.quill.testkit.shouldHaveNoDiagnostics
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Tag
@@ -342,6 +343,28 @@ class SchemaValidatorTest {
             )
 
         found.shouldHaveNoDiagnostics()
+    }
+
+    @Test
+    fun `a default that its type does not accept — refused at registration, naming the key`() {
+        val registry = SchemaRegistry(values = valueRegistry())
+
+        val failure =
+            assertThrows(IllegalArgumentException::class.java) {
+                registry.schema("things") { key("size", int(1..6), default = 99) }
+            }
+        failure.message shouldContain "\"size\""
+        failure.message shouldContain "from 1 to 6"
+        assertThrows(IllegalArgumentException::class.java) {
+            registry.schema("things") { key("color", choice("red", "blue"), default = "green") }
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            registry.schema("things") { key("lock", duration(), default = "soon") }
+        }
+        // A default that the type takes is accepted, and it fills the tree of a file that leaves the key out.
+        val accepted = SchemaRegistry(values = valueRegistry())
+        accepted.schema("things") { key("rows", int(1..6), default = 3) }
+        plain(accepted.check("name: box").first["rows"]) shouldBe "3"
     }
 
     @Test

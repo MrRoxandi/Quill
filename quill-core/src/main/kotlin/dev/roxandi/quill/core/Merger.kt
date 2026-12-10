@@ -35,7 +35,7 @@ public class Merger(
         entry: MapEntry,
     ) {
         val written = entry.key.value
-        val operator = written.last().takeIf { written.length > 1 && it in OPERATORS }
+        val operator = written.lastOrNull()?.takeIf { written.length > 1 && it in OPERATORS }
         val key = if (operator == null) written else written.dropLast(1)
         val value = entry.value
         val old = entries[key]?.value?.takeUnless(::isNull)

@@ -264,6 +264,52 @@ private fun fits(
         is AnyOf -> type.options.any { fits(node, it) }
     }
 
+/**
+ * Why [default] is not a value of [type], or null when it is one. A key's default is checked once, when the key is
+ * declared (R-SCM-02), so a wrong default fails at registration instead of in every file that leaves the key out.
+ */
+internal fun defaultProblem(
+    type: SchemaType,
+    default: Any,
+): String? =
+    when (type) {
+        is ValueOf -> {
+            valueProblem(type, default)
+        }
+
+        is ChoiceOf -> {
+            val options = type.options.joinToString()
+            if (default.toString() in type.options) null else "expected one of $options, got $default"
+        }
+
+        else -> {
+            null
+        }
+    }
+
+private fun valueProblem(
+    type: ValueOf,
+    default: Any,
+): String? {
+    val probe = DiagnosticSink()
+    val node = raw(default, SourcePos("default", 1, 1))
+    val parsed = type.type.parse(node, probe)
+    val range = type.range
+    return when {
+        probe.hasErrors() -> {
+            probe.diagnostics.first().message
+        }
+
+        parsed is Int && range != null && parsed !in range -> {
+            "expected a whole number from ${range.first} to ${range.last}, got $default"
+        }
+
+        else -> {
+            null
+        }
+    }
+}
+
 /** The key of [name] at [pos] when a default of the schema is written into the tree. */
 private fun key(
     name: String,

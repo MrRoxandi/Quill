@@ -7,7 +7,6 @@ import kotlin.io.path.invariantSeparatorsPathString
 import kotlin.io.path.isDirectory
 import kotlin.io.path.isRegularFile
 import kotlin.io.path.name
-import kotlin.io.path.readText
 
 private val PATCH_EXTENSIONS = setOf("yml", "yaml")
 
@@ -28,14 +27,21 @@ public data class ContentSnapshot(
     /** Every compiled file, in the order of the content root and its packs. */
     public val objects: List<CompiledObject>,
 ) {
+    // Indexed once: the objects keep their order, and a repeated id keeps its first object.
+    private val byCategory: Map<String, List<CompiledObject>> = objects.groupBy { it.category }
+    private val byId: Map<Pair<String, String>, CompiledObject> =
+        HashMap<Pair<String, String>, CompiledObject>().also { index ->
+            objects.forEach { index.putIfAbsent(it.category to it.id, it) }
+        }
+
     /** The objects of [category]. */
-    public fun of(category: String): List<CompiledObject> = objects.filter { it.category == category }
+    public fun of(category: String): List<CompiledObject> = byCategory[category].orEmpty()
 
     /** The object [id] of [category], or null when the content has none. */
     public fun find(
         category: String,
         id: String,
-    ): CompiledObject? = objects.firstOrNull { it.category == category && it.id == id }
+    ): CompiledObject? = byId[category to id]
 }
 
 /** What a compilation gave: a [snapshot] of every file, or only the [diagnostics] that stopped it (R-CFG-10). */
@@ -69,7 +75,8 @@ public class ContentCompiler(
         val sink = DiagnosticSink()
         sink.report(source.sink.diagnostics)
         val validator = SchemaValidator(schemas, sink)
-        val resolver = TemplateResolver(templatesOf(source), constants, patchesOf(source, sink), schemas.values)
+        val patches = patchesOf(source, sink)
+        val resolver = TemplateResolver(templatesOf(source), constants, patches, schemas.values)
         val objects = ArrayList<CompiledObject>()
         source.files.forEach { file ->
             val root = file.root
@@ -88,6 +95,7 @@ public class ContentCompiler(
                 }
             }
         }
+        patches.reportUnmatched(source.files.mapTo(HashSet()) { it.category to it.id })
         val snapshot = ContentSnapshot(objects.toList()).takeUnless { sink.hasErrors() }
         return CompileResult(snapshot, sink.diagnostics.toList())
     }
@@ -136,6 +144,7 @@ public class ContentCompiler(
         return PatchApplier(patches, sink, source.packs.map { it.id }.toSet())
     }
 
+    @Suppress("ReturnCount")
     private fun patchOf(
         pack: PackInfo,
         dir: Path,
@@ -145,7 +154,8 @@ public class ContentCompiler(
         val relative = dir.relativize(file).invariantSeparatorsPathString
         // The path a diagnostic shows, with the folder the pack lives in rather than its id (R-CFG-02).
         val path = "packs/${dir.parent.name}/$PATCHES/$relative"
-        val result = YamlLoader.load(path, file.readText())
+        val text = readOrReport(file, path, sink) ?: return null
+        val result = YamlLoader.load(path, text)
         sink.report(result.diagnostics)
         val root = result.root as? MapNode
         if (root == null) {

@@ -1,5 +1,6 @@
 package dev.roxandi.quill.core
 
+import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.extension
@@ -11,6 +12,19 @@ import kotlin.io.path.readText
 
 private val YAML_EXTENSIONS = setOf("yml", "yaml")
 private const val PACK_FILE = "pack.yml"
+
+/** The text of [file], or null after reporting QL-CFG-001 at [path] when the file cannot be read. */
+internal fun readOrReport(
+    file: Path,
+    path: String,
+    sink: DiagnosticSink,
+): String? =
+    try {
+        file.readText()
+    } catch (e: IOException) {
+        sink.report(Diagnostic(DiagnosticCode.YAML_SYNTAX, "cannot read the file: ${e.message}", SourcePos(path, 1, 1)))
+        null
+    }
 
 /** A kind of content file: the [dir] folder of the root and of every pack is read into the category [name]. */
 public data class Category(
@@ -91,20 +105,31 @@ public class ContentSource(
     private fun readPacks(): List<FoundPack> {
         val dir = root.resolve(packsDir)
         if (!dir.isDirectory()) return emptyList()
-        return Files.list(dir).use { paths ->
-            paths
-                .filter { it.isDirectory() }
-                .toList()
-                .sorted()
-                .mapNotNull(::readPack)
+        val packs =
+            Files.list(dir).use { paths ->
+                paths
+                    .filter { it.isDirectory() }
+                    .toList()
+                    .sorted()
+                    .mapNotNull(::readPack)
+            }
+        // Keeps the first pack of every id; a later pack with the same id is not loaded (QL-CFG-041).
+        val ids = HashSet<String>()
+        return packs.filter { pack ->
+            ids.add(pack.info.id).also { fresh ->
+                if (!fresh) {
+                    val message = "the pack id \"${pack.info.id}\" is already used by another pack"
+                    sink.report(Diagnostic(DiagnosticCode.PACK_INVALID, message, pack.requiresPos, DUPLICATE_HINT))
+                }
+            }
         }
     }
 
     private fun readPack(dir: Path): FoundPack? {
         val file = dir.resolve(PACK_FILE)
-        if (!file.isRegularFile()) return null
         val path = "$packsDir/${dir.name}/$PACK_FILE"
-        val result = YamlLoader.load(path, file.readText())
+        val text = file.takeIf { it.isRegularFile() }?.let { readOrReport(it, path, sink) } ?: return null
+        val result = YamlLoader.load(path, text)
         sink.report(result.diagnostics)
         val broken = result.diagnostics.any { it.severity == Severity.ERROR }
         return if (broken) {
@@ -234,7 +259,8 @@ public class ContentSource(
                 .mapNotNull { file ->
                     val relative = dir.relativize(file).invariantSeparatorsPathString
                     val path = prefix + category.dir + "/" + relative
-                    readFile(category, pack, file, path, relative.removeSuffix("." + file.extension))
+                    val text = readOrReport(file, path, sink) ?: return@mapNotNull null
+                    readFile(category, pack, text, path, relative.removeSuffix("." + file.extension))
                 }
         }
     }
@@ -242,11 +268,10 @@ public class ContentSource(
     private fun readFile(
         category: Category,
         pack: String?,
-        file: Path,
+        text: String,
         path: String,
         local: String,
     ): ContentFile? {
-        val text = file.readText()
         val result = YamlLoader.load(path, text)
         sink.report(result.diagnostics)
         val id = if (pack == null) local else "$pack:$local"
@@ -261,5 +286,6 @@ public class ContentSource(
     private companion object {
         const val REQUIRES_HINT = "install the required content packs or remove them from requires"
         const val PACK_INVALID_HINT = "write pack.yml as a mapping with id, priority and a list of requires"
+        const val DUPLICATE_HINT = "give every pack its own id in pack.yml, or remove one of the pack folders"
     }
 }

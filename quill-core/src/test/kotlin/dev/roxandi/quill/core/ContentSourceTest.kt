@@ -119,6 +119,36 @@ class ContentSourceTest {
     }
 
     @Test
+    fun `a second pack with a used id is QL-CFG-041 and its files are not loaded`(
+        @TempDir root: Path,
+    ) {
+        root.file("packs/one/pack.yml", "id: winter")
+        root.file("packs/one/things/frost.yml", "a: 1")
+        root.file("packs/two/pack.yml", "id: winter")
+        root.file("packs/two/things/frost.yml", "a: 1")
+
+        val source = ContentSource(root, THINGS)
+
+        source.packs shouldBe listOf(PackInfo("winter"))
+        source.packFolders.keys shouldBe setOf("winter")
+        source.files.map { it.path } shouldBe listOf("packs/one/things/frost.yml")
+        source.sink.diagnostics.size shouldBe 1
+        source.sink.diagnostics.shouldHaveDiagnostic("QL-CFG-041", file = "packs/two/pack.yml")
+    }
+
+    @Test
+    fun `a file that cannot be read is QL-CFG-001 at its path, not an exception`(
+        @TempDir root: Path,
+    ) {
+        // A directory has no text to read; the same error comes from a file deleted or locked after the walk.
+        val dir = root.resolve("folder.yml").createDirectories()
+        val sink = DiagnosticSink()
+
+        readOrReport(dir, "things/folder.yml", sink) shouldBe null
+        sink.diagnostics.shouldHaveDiagnostic("QL-CFG-001", file = "things/folder.yml", line = 1, column = 1)
+    }
+
+    @Test
     fun `packs are ordered by priority, then by id, and a missing pack yml is skipped`(
         @TempDir root: Path,
     ) {
