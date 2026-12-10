@@ -5,5 +5,8 @@ plugins {
 }
 
 dependencies {
+    api(project(":quill-core"))
     implementation(libs.commons.jexl3)
+
+    testImplementation(project(":quill-testkit"))
 }
