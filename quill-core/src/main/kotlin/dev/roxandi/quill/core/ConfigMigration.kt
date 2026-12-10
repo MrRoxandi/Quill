@@ -48,6 +48,16 @@ public class ConfigMigrator(
     /** The source of the backup folder name, so that a test can pin it. */
     private val clock: Clock,
 ) {
+    init {
+        val duplicated =
+            migrations
+                .groupingBy { it.from }
+                .eachCount()
+                .filterValues { it > 1 }
+                .keys
+        require(duplicated.isEmpty()) { "more than one migration starts from version ${duplicated.first()}" }
+    }
+
     /**
      * Migrates [file] in place; an empty list means it was written or needed no step, otherwise nothing changed.
      * Every guard of R-CFG-12 has a message of its own, so the guards read as the steps of a migration.
@@ -169,6 +179,18 @@ private fun content(node: RawNode?): Any? =
         is MapNode -> node.entries.mapValues { content(it.value.value) }
     }
 
+private val SINGLE_QUOTED = Regex("^'(?:[^']|'')*'")
+
+private val DOUBLE_QUOTED = Regex("""^"(?:[^"\\]|\\.)*"""")
+
+/**
+ * The index just after the value at the start of [tail]: after its closing quote when the value is quoted, otherwise
+ * where a comment begins. A plain value ends at a '#' that follows a space or a tab; a '#' inside the text is its own.
+ */
+private fun valueEnd(tail: String): Int =
+    listOf(SINGLE_QUOTED, DOUBLE_QUOTED).firstNotNullOfOrNull { it.find(tail) }?.let { it.range.last + 1 }
+        ?: ((1 until tail.length).firstOrNull { tail[it] == '#' && tail[it - 1].isWhitespace() } ?: tail.length)
+
 private val PLAIN_TEXT = Regex("[A-Za-z_][A-Za-z0-9_ ./:+\\-]*")
 
 private val NOT_TEXT = setOf("true", "false", "null", "yes", "no", "on", "off")
@@ -190,21 +212,24 @@ private class TextEditor(
     private val edits = ArrayList<Edit>()
 
     fun rewrite(): String {
-        diff(old, new)
+        // The root has no key above it, so its keys start at column 0.
+        diff(old, new, parentIndent = -2)
         apply()
         return lines.joinToString("\n")
     }
 
+    /** [parentIndent] is the indentation of the key that owns [before]; a key added under it is indented two more. */
     private fun diff(
         before: MapNode,
         after: MapNode,
+        parentIndent: Int,
     ) {
         before.entries.forEach { (name, entry) ->
             if (name !in after.entries) remove(entry)
         }
         after.entries.forEach { (name, entry) ->
             val old = before.entries[name]
-            if (old == null) insert(before, entry) else compare(old, entry)
+            if (old == null) insert(before, entry, parentIndent) else compare(old, entry)
         }
     }
 
@@ -218,7 +243,7 @@ private class TextEditor(
         if (old is MapNode && new is MapNode) {
             // A flow map on one line has no lines to change inside, so the whole value is replaced.
             if (old.entries.isNotEmpty() && !isFlow(old)) {
-                diff(old, new)
+                diff(old, new, parentIndent = before.key.pos.column - 1)
                 return
             }
         }
@@ -241,11 +266,13 @@ private class TextEditor(
     private fun insert(
         into: MapNode,
         entry: MapEntry,
+        parentIndent: Int,
     ) {
+        // An empty map has no key to copy the indentation from, so its keys go two columns under the parent key.
         val indent =
             into.entries.values
-                .first()
-                .key.pos.column - 1
+                .firstOrNull()
+                ?.let { it.key.pos.column - 1 } ?: (parentIndent + 2)
         val at = lastLine(into)
         edit(at, at, renderEntry(entry, indent))
     }
@@ -258,8 +285,7 @@ private class TextEditor(
         val start = old.pos.column - 1
         val tail = line.substring(start)
         // The run of spaces before the comment is kept, so that a column of a comment does not move.
-        val hash = tail.indexOf('#')
-        var cut = if (hash < 0) tail.length else hash
+        var cut = valueEnd(tail)
         while (cut > 0 && tail[cut - 1] == ' ') cut--
         edit(old.pos.line - 1, old.pos.line, listOf(line.take(start) + scalar(value) + tail.substring(cut)))
     }

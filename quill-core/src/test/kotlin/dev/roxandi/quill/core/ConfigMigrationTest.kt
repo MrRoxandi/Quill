@@ -411,4 +411,90 @@ class ConfigMigrationTest {
             ConfigMigration(2, 2) { it }
         }
     }
+
+    @Test
+    fun `a quoted hex colour — replaced without the text of the old value`(
+        @TempDir root: Path,
+    ) {
+        val config = file(root, "config-version: 1\ncolor: '#ff0000'\n")
+        val step = ConfigMigration(1, 2) { tree -> tree.with("color", text("#00ff00", tree.pos)) }
+
+        ConfigMigrator(listOf(step), clock).migrate(config) shouldBe emptyList()
+
+        config.readText() shouldBe "config-version: 2\ncolor: '#00ff00'\n"
+    }
+
+    @Test
+    fun `a quoted value with a comment — the comment stays after the closing quote`(
+        @TempDir root: Path,
+    ) {
+        val config = file(root, "config-version: 1\ncolor: '#ff0000' # main\n")
+        val step = ConfigMigration(1, 2) { tree -> tree.with("color", text("#00ff00", tree.pos)) }
+
+        ConfigMigrator(listOf(step), clock).migrate(config) shouldBe emptyList()
+
+        config.readText() shouldBe "config-version: 2\ncolor: '#00ff00' # main\n"
+    }
+
+    @Test
+    fun `a key added to an empty flow map — written as a block under the key`(
+        @TempDir root: Path,
+    ) {
+        val config = file(root, "config-version: 1\nfoo: {}\n")
+        val step =
+            ConfigMigration(1, 2) { tree ->
+                val foo = tree.entries.getValue("foo").value as MapNode
+                tree.with("foo", foo.plus("bar", whole("1", foo.pos)))
+            }
+
+        ConfigMigrator(listOf(step), clock).migrate(config) shouldBe emptyList()
+
+        config.readText() shouldBe
+            """
+            config-version: 2
+            foo:
+              bar: 1
+            """.trimIndent() + "\n"
+    }
+
+    @Test
+    fun `a key added to a nested empty flow map — indented under its parent key`(
+        @TempDir root: Path,
+    ) {
+        val config =
+            file(
+                root,
+                """
+                config-version: 1
+                meta:
+                  foo: {}
+                """.trimIndent() + "\n",
+            )
+        val step =
+            ConfigMigration(1, 2) { tree ->
+                val meta = tree.entries.getValue("meta").value as MapNode
+                val foo = meta.entries.getValue("foo").value as MapNode
+                tree.with("meta", meta.with("foo", foo.plus("bar", whole("1", foo.pos))))
+            }
+
+        ConfigMigrator(listOf(step), clock).migrate(config) shouldBe emptyList()
+
+        config.readText() shouldBe
+            """
+            config-version: 2
+            meta:
+              foo:
+                bar: 1
+            """.trimIndent() + "\n"
+    }
+
+    @Test
+    fun `two migrations from one version — refused at registration`() {
+        val error =
+            org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException::class.java) {
+                ConfigMigrator(listOf(ConfigMigration(1, 2) { it }, ConfigMigration(1, 3) { it }), clock)
+            }
+
+        error.message shouldBe "more than one migration starts from version 1"
+    }
 }
