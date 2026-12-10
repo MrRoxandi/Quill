@@ -8,7 +8,7 @@ Principle: Quill gives the **mechanism** (parsing, merging, types, expressions, 
 
 | Module | Package | Main |
 | --- | --- | --- |
-| `quill-core` | `dev.roxandi.quill.core` | `SourcePos`, `RawNode`, `Diagnostic`, `DiagnosticSink`, `YamlLoader`, `ContentSource`, `Category`, `TemplateResolver`, `Merger`, `ValueType<T>`, `ValueRegistry`, value types (§4), `Schema` and `SchemaRegistry`, `JsonSchemaExporter`, `ContentCompiler`, `ContentSnapshot`, `ConfigMigration`, `Clock`, `RandomSource` |
+| `quill-core` | `dev.roxandi.quill.core` | `SourcePos`, `RawNode`, `Diagnostic`, `DiagnosticSink`, `YamlLoader`, `ContentSource`, `Category`, `TemplateResolver`, `Merger`, `ValueType<T>`, `ValueRegistry`, value types (§4), `SchemaScope`, `SchemaRegistry`, `JsonSchemaExporter`, `ContentCompiler`, `ContentSnapshot`, `CompileResult`, `ConfigMigration`, `ConfigMigrator`, `Clock`, `RandomSource` |
 | `quill-expr` | `dev.roxandi.quill.expr` | `ExprEngine`, `ExprScope` (variables and functions with types), `CompiledExpr<T>`, `ShorthandTranslator`, `ExprContext` |
 | `quill-actions` | `dev.roxandi.quill.actions` | `ActionParser`, `MechanicDef`, `TargeterDef`, `EventDef`, `ActionRegistry`, `CompiledAction`, `ActionPlan`, `HandlerSet`, `ActionRuntime`, `ActionHost` |
 | `quill-testkit` | `dev.roxandi.quill.testkit` | `VirtualClock`, `SeededRandom`, `GoldenFile`, `FixtureLoader`, `DiagnosticsAssert`, `FakeActionHost` |
@@ -96,6 +96,7 @@ schema("drops") {
     key("rows", int(1..6), default = 3)
     key("phases") { key("landed") { key("lock", duration()) } }
     key("on", handlers(events = MannaEvents))
+    key("flag", text(), requiresFeature = "worldguard")
     open("params")                       // arbitrary keys
 }
 ```

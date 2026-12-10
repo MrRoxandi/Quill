@@ -1,0 +1,340 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "inherited": {
+      "description": "A value taken from a template, deleted with ~ or changed with *1.5, +5 or -5.",
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "string",
+          "pattern": "^([*+-]\\d+(\\.\\d+)?|.*\\$\\{.*)$"
+        }
+      ]
+    }
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "anyOf": [
+        {
+          "type": [
+            "string",
+            "number",
+            "boolean"
+          ],
+          "description": "Text such as \"x\"."
+        },
+        {
+          "$ref": "#/$defs/inherited"
+        }
+      ]
+    },
+    "abstract": {
+      "anyOf": [
+        {
+          "type": "boolean",
+          "description": "A boolean such as true."
+        },
+        {
+          "$ref": "#/$defs/inherited"
+        }
+      ]
+    },
+    "extends": {
+      "anyOf": [
+        {
+          "anyOf": [
+            {
+              "type": [
+                "string",
+                "number",
+                "boolean"
+              ],
+              "description": "Text such as \"x\"."
+            },
+            {
+              "$ref": "#/$defs/inherited"
+            }
+          ]
+        },
+        {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": [
+                  "string",
+                  "number",
+                  "boolean"
+                ],
+                "description": "Text such as \"x\"."
+              },
+              {
+                "$ref": "#/$defs/inherited"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "params": {
+      "anyOf": [
+        {
+          "type": "object",
+          "patternProperties": {
+            "^.+[+!-]$": {}
+          },
+          "additionalProperties": {
+            "anyOf": [
+              {},
+              {
+                "$ref": "#/$defs/inherited"
+              }
+            ]
+          }
+        },
+        {
+          "$ref": "#/$defs/inherited"
+        }
+      ]
+    },
+    "config-version": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "description": "A whole number such as 3."
+        },
+        {
+          "$ref": "#/$defs/inherited"
+        }
+      ]
+    },
+    "name": {
+      "anyOf": [
+        {
+          "type": [
+            "string",
+            "number",
+            "boolean"
+          ],
+          "description": "Text such as \"x\"."
+        },
+        {
+          "$ref": "#/$defs/inherited"
+        }
+      ]
+    },
+    "size": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "description": "A whole number such as 3.",
+          "minimum": 1,
+          "maximum": 100
+        },
+        {
+          "$ref": "#/$defs/inherited"
+        }
+      ]
+    },
+    "lock": {
+      "anyOf": [
+        {
+          "type": "string",
+          "description": "A duration such as 30s, 20t or 1h30m."
+        },
+        {
+          "$ref": "#/$defs/inherited"
+        }
+      ]
+    },
+    "tags": {
+      "anyOf": [
+        {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": [
+                  "string",
+                  "number",
+                  "boolean"
+                ],
+                "description": "Text such as \"x\"."
+              },
+              {
+                "$ref": "#/$defs/inherited"
+              }
+            ]
+          }
+        },
+        {
+          "$ref": "#/$defs/inherited"
+        }
+      ]
+    },
+    "meta": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "color": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "description": "A color as #rrggbb, #aarrggbb or a name such as gold."
+                },
+                {
+                  "$ref": "#/$defs/inherited"
+                }
+              ]
+            },
+            "shape": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "square",
+                    "circle"
+                  ]
+                },
+                {
+                  "$ref": "#/$defs/inherited"
+                }
+              ]
+            }
+          },
+          "patternProperties": {
+            "^.+[+!-]$": {}
+          },
+          "additionalProperties": false
+        },
+        {
+          "$ref": "#/$defs/inherited"
+        }
+      ]
+    },
+    "weights": {
+      "anyOf": [
+        {
+          "type": "object",
+          "patternProperties": {
+            "^.+[+!-]$": {}
+          },
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": [
+                  "string",
+                  "number",
+                  "boolean"
+                ],
+                "description": "Text such as \"x\"."
+              },
+              {
+                "$ref": "#/$defs/inherited"
+              }
+            ]
+          }
+        },
+        {
+          "$ref": "#/$defs/inherited"
+        }
+      ]
+    },
+    "samples": {
+      "anyOf": [
+        {
+          "type": "object",
+          "patternProperties": {
+            "^.+[+!-]$": {}
+          },
+          "additionalProperties": {
+            "anyOf": [
+              {},
+              {
+                "$ref": "#/$defs/inherited"
+              }
+            ]
+          }
+        },
+        {
+          "$ref": "#/$defs/inherited"
+        }
+      ]
+    },
+    "on": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "start": {
+              "anyOf": [
+                {
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "tick": {
+              "anyOf": [
+                {
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "finish": {
+              "anyOf": [
+                {
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        {
+          "$ref": "#/$defs/inherited"
+        }
+      ]
+    },
+    "flag": {
+      "anyOf": [
+        {
+          "type": [
+            "string",
+            "number",
+            "boolean"
+          ],
+          "description": "Text such as \"x\"."
+        },
+        {
+          "$ref": "#/$defs/inherited"
+        }
+      ],
+      "description": "Needs worldguard."
+    }
+  },
+  "patternProperties": {
+    "^.+[+!-]$": {}
+  },
+  "additionalProperties": false
+}

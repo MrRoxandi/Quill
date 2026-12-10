@@ -78,6 +78,10 @@ public class ContentSource(
         return own ?: byId[category to id]
     }
 
+    /** The folder of every loaded pack by its id; the `patches/` of a pack are read from there (R-CFG-09). */
+    public val packFolders: Map<String, Path> =
+        found.filter { pack -> packs.any { it.id == pack.info.id } }.associate { it.info.id to it.dir }
+
     private class FoundPack(
         val dir: Path,
         val info: PackInfo,
