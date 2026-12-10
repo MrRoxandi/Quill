@@ -1,0 +1,77 @@
+online = 10  =>  online == 10
+online == 10  =>  online == 10
+online eq 10  =>  online == 10
+online != 10  =>  online != 10
+online ne 10  =>  online != 10
+online < 10  =>  online < 10
+online lt 10  =>  online < 10
+online <= 10  =>  online <= 10
+online le 10  =>  online <= 10
+online > 10  =>  online > 10
+online gt 10  =>  online > 10
+online >= 10  =>  online >= 10
+online ge 10  =>  online >= 10
+night & sheltered  =>  night && sheltered
+night | sheltered  =>  night || sheltered
+night && sheltered  =>  night && sheltered
+night || sheltered  =>  night || sheltered
+night and sheltered  =>  night && sheltered
+night or sheltered  =>  night || sheltered
+not night  =>  !night
+!night  =>  !night
+night & !sheltered  =>  night && !sheltered
+trust in 0.2..0.5  =>  (trust >= 0.2 && trust <= 0.5)
+trust between 0.2 and 0.5  =>  (trust >= 0.2 && trust <= 0.5)
+phase in [rest, sleep]  =>  phase =~ ['rest', 'sleep']
+phase == announced  =>  phase == 'announced'
+phase = announced  =>  phase == 'announced'
+phase != asleep  =>  phase != 'asleep'
+phase = "fear"  =>  phase == 'fear'
+phase =~ [rest]  =>  phase =~ ['rest']
+phase !~ [rest, sleep]  =>  phase !~ ['rest', 'sleep']
+phase !~ [fear, anger] & night  =>  phase !~ ['fear', 'anger'] && night
+online in [1, 2, 3]  =>  online =~ [1, 2, 3]
+online in 2..3  =>  (online >= 2 && online <= 3)
+drop.tier = gold  =>  drop.tier == 'gold'
+drop.chance > 0.5  =>  drop.chance > 0.5
+drop.tier in [gold, silver]  =>  drop.tier =~ ['gold', 'silver']
+players_near(drop.tier, 5) > 2  =>  players_near(drop.tier, 5) > 2
+need(hunger) > 0.6  =>  need('hunger') > 0.6
+need(thirst) in 0.2..0.5  =>  (need('thirst') >= 0.2 && need('thirst') <= 0.5)
+random() < 0.5  =>  random() < 0.5
+random() in 0.2..0.8  =>  (random() >= 0.2 && random() <= 0.8)
+online >= 30s  =>  online >= 600
+online < 2m  =>  online < 2400
+mark(#winter)  =>  mark(tag('winter'))
+mark(tag(winter))  =>  mark(tag('winter'))
+shout('hi') & night  =>  shout('hi') && night
+night ? online > 10 : online < 2  =>  night ? online > 10 : online < 2
+(night ? 1 : 2) < 2  =>  (night ? 1 : 2) < 2
+online + 5 > 10  =>  online + 5 > 10
+online * 2 in [2, 4]  =>  online * 2 =~ [2, 4]
+-online < 0  =>  -online < 0
+(night | !sheltered) & online < 7  =>  (night || !sheltered) && online < 7
+night & need(energy) > 0.6 & sheltered  =>  night && need('energy') > 0.6 && sheltered
+online % 2 = 0  =>  online % 2 == 0
+online == -1  =>  online == -1
+!(phase in [rest])  =>  !(phase =~ ['rest'])
+phase in ['rest']  =>  phase =~ ['rest']
+phase = variant('x')  =>  phase == variant('x')
+variant('x') = calm  =>  variant('x') == 'calm'
+variant('x') in [rest]  =>  variant('x') =~ ['rest']
+shout(variant('t'))  =>  shout(variant('t'))
+allow_if(night)  =>  allow_if(night)
+phase = drop.tier  =>  phase == drop.tier
+false | night  =>  false || night
+online * 1.2  =>  online * 1.2
+online / 60s  =>  online / 1200
+need(hunger) * 2  =>  need('hunger') * 2
+random()  =>  random()
+(night ? 1 : 0) + trust  =>  (night ? 1 : 0) + trust
+drop.chance * 2  =>  drop.chance * 2
+players_near(drop.tier, 2) + 1  =>  players_near(drop.tier, 2) + 1
+-trust  =>  -trust
+online - 1  =>  online - 1
+0.25 + online / 60s  =>  0.25 + online / 1200
+variant('n') + 1  =>  variant('n') + 1
+true ? 1 : 2  =>  true ? 1 : 2
