@@ -1,0 +1,34 @@
+{
+  "config-version": 1,
+  "name": "Thing box",
+  "lock": "90s",
+  "size": 35,
+  "tags": [
+    "alpha",
+    "gamma",
+    "delta",
+    "from_pack"
+  ],
+  "meta": {
+    "shape": "circle"
+  },
+  "on": {
+    "start": [
+      "say{text=LOUD} ~1s",
+      "say{text=\"hello {player}\"} ?online >= 2"
+    ],
+    "tick{every=5s}": [
+      {
+        "sequence": [
+          "say{text=one}",
+          "delay{t=2s}",
+          "say{text=two}"
+        ]
+      }
+    ]
+  },
+  "weights": {
+    "common": 60,
+    "rare": "=online > 25 ? 10 : 0"
+  }
+}
