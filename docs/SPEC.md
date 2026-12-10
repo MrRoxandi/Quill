@@ -1,6 +1,6 @@
 # Quill specification
 
-The library contract for consumers (Manna, MAnimals). Rules with `R-…` codes are checked by tests tagged with the code. If a consumer needs something that is not here, that is a question for the library owner, not an edit "in place".
+The library contract for the plugins that build on Quill. Rules with `R-…` codes are checked by tests tagged with the code. If a consumer needs something that is not described here, the change goes into this document first, not into a local workaround.
 
 Principle: Quill gives the **mechanism** (parsing, merging, types, expressions, actions), the consumer gives the **vocabulary** (its own file categories, schema keys, functions, variables, mechanics, events, time units).
 
@@ -18,7 +18,7 @@ Dependencies: `quill-expr` → `quill-core`; `quill-actions` → `quill-core`, `
 `Clock` is the only source of time: `nowMillis`, `zone`, `ticks`; a tick is 50 ms (`MILLIS_PER_TICK`), 20 ticks per second, a different rate at a consumer means its own `Clock` implementation. `RandomSource` is the only source of randomness: `nextDouble()`, `nextInt(bound)` uniformly in `[0, bound)`, `fork(key: Long)` gives a stream that depends only on the seed and the key, not on the previous draws.
 
 ```text
-Consumer (Manna)
+Consumer (a plugin)
   ├─ registers categories: drops/, loot/, schedules/ …       → ContentCompiler
   ├─ registers key schemas                                   → SchemaRegistry
   ├─ registers expression functions and variables            → ExprScope
@@ -49,7 +49,7 @@ Consumer (Manna)
 | `num: "*1.5"` | multiply the inherited number (`"+5"`, `"-5"` — add, subtract) |
 
   A suffix on a key that the parent does not have is warning `QL-CFG-013`, the value is applied as usual.
-- **R-CFG-08.** Layers: the consumer passes an ordered list of layers (`defaults` → templates by `extends` → the file → its own extra layers, for example `worlds/<world>.yml` in MAnimals). Quill applies R-CFG-07 to every layer in order.
+- **R-CFG-08.** Layers: the consumer passes an ordered list of layers (`defaults` → templates by `extends` → the file → its own extra layers, for example `worlds/<world>.yml`). Quill applies R-CFG-07 to every layer in order.
 - **R-CFG-09.** Pack patches: `packs/<id>/patches/<category>/<file id>.yml` are applied to a file of another pack by R-CFG-07, in the order of pack `priority` (`pack.yml`), on a tie by pack id. The patch target is written as `<category>/<file>.yml` for a file of the root and as `<pack>/<category>/<file>.yml` for a file of a pack; a first part counts as a pack only when that pack is loaded. A patch is applied as a layer right after the file it patches, so a patched template passes the change to its children. A patch whose target matches no file of the content is `QL-CFG-042`, reported at the patch; the content is not replaced.
 
 ## 4. Value types (R-VAL)
@@ -66,7 +66,7 @@ Consumer (Manna)
 | Distribution | functions | `normal(1.0, 0.1)`, `uniform(2, 5)`, `weighted{a: 3, b: 1}` | `Distribution` |
 | Chance | a share or a percentage | `0.05`, `5%` | `Chance` |
 | Id | `ns:path` or `path` | `minecraft:barrel`, `roseloot:dungeon` | `QId` |
-| Tag | `#name` | `#manna:open` | `QTag` |
+| Tag | `#name` | `#demo:open` | `QTag` |
 | Color | `#rrggbb`, `#aarrggbb`, a name from the MiniMessage table | `"#ff9f1a"`, `gold` | `QColor` |
 | Time of day | `HH:mm` | `18:00` | `LocalTime` |
 | Time window | `HH:mm-HH:mm`, may cross midnight | `"22:00-02:00"` | `TimeWindow` |
@@ -95,7 +95,7 @@ schema("drops") {
     key("name", text(), required = true)
     key("rows", int(1..6), default = 3)
     key("phases") { key("landed") { key("lock", duration()) } }
-    key("on", handlers(events = MannaEvents))
+    key("on", handlers(events = PluginEvents))
     key("flag", text(), requiresFeature = "worldguard")
     open("params")                       // arbitrary keys
 }
@@ -144,9 +144,9 @@ value  := number | duration | word | '"…"' | "'…'" | '[' list ']'
 ```
 
 ```text
-broadcast{msg=manna.announce} @all ?!announce.precise
+broadcast{msg=demo.announce} @all ?!announce.precise
 sound{s=entity.generic.explode, volume=2} @here
-command{cmd="rg remove manna_{drop.id}"} ~2s
+command{cmd="rg remove demo_{drop.id}"} ~2s
 ```
 
 - **R-ACT-01.** The consumer registers mechanics, targeters and events in `ActionRegistry`: `MechanicDef(name, args = schema, targeters = …)`, `TargeterDef(name, args)`, `EventDef(name, args, provides = [variables])`. `args` is the name and the value type of every argument; `targeters` is the set a mechanic accepts, and an empty set accepts every registered one. A name is registered once; a repeated one is an error at registration, not a diagnostic.
@@ -217,4 +217,4 @@ The library does not format diagnostics: neither ANSI nor MiniMessage. `Diagnost
 
 - Group `dev.roxandi.quill`, artifacts `quill-core`, `quill-expr`, `quill-actions`, `quill-testkit`. The version is SemVer; before 1.0 a minor version may break the API with an entry in `CHANGELOG.md`.
 - `explicitApi()`, `allWarningsAsErrors`, toolchain 21, `-Xjsr305=strict`.
-- Publishing: `publishToMavenLocal` always; releases go to GitHub Packages (`https://maven.pkg.github.com/MrRoxandi/Quill`) from a `v*` tag. Maven Central is a separate task after 0.1: it needs the Central Portal and a signing key.
+- Publishing: `publishToMavenLocal` always; releases go to GitHub Packages (`https://maven.pkg.github.com/MrRoxandi/Quill`) from a `v*` tag. Publication to Maven Central is not set up yet: it needs the Central Portal and a signing key.
