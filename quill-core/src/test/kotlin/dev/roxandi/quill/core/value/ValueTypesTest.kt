@@ -453,7 +453,7 @@ class ValueTypesTest {
         registry["nope"] shouldBe null
         registry.all.keys.first() shouldBe "integer"
         shouldThrow<IllegalArgumentException> { registry.register(type) }.message.orEmpty() shouldContain "hex"
-        registry.all.size shouldBe 19
+        registry.all.size shouldBe 20
     }
 
     @Test

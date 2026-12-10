@@ -653,6 +653,32 @@ public final class dev/roxandi/quill/core/value/CronValueType : dev/roxandi/quil
 	public synthetic fun parse (Ldev/roxandi/quill/core/RawNode;Ldev/roxandi/quill/core/DiagnosticSink;)Ljava/lang/Object;
 }
 
+public final class dev/roxandi/quill/core/value/Curve {
+	public static final field Companion Ldev/roxandi/quill/core/value/Curve$Companion;
+	public synthetic fun <init> (Ljava/util/List;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun at (D)D
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun format ()Ljava/lang/String;
+	public final fun getPoints ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/roxandi/quill/core/value/Curve$Companion {
+	public final fun parse (Ldev/roxandi/quill/core/RawNode;Ldev/roxandi/quill/core/DiagnosticSink;)Ldev/roxandi/quill/core/value/Curve;
+	public final fun parseNamed (Ldev/roxandi/quill/core/RawNode;Ldev/roxandi/quill/core/DiagnosticSink;)Ljava/util/Map;
+}
+
+public final class dev/roxandi/quill/core/value/CurveValueType : dev/roxandi/quill/core/value/ValueType {
+	public static final field INSTANCE Ldev/roxandi/quill/core/value/CurveValueType;
+	public fun format (Ldev/roxandi/quill/core/value/Curve;)Ljava/lang/String;
+	public synthetic fun format (Ljava/lang/Object;)Ljava/lang/String;
+	public fun getName ()Ljava/lang/String;
+	public fun getSchema ()Ldev/roxandi/quill/core/value/ValueSchema;
+	public fun parse (Ldev/roxandi/quill/core/RawNode;Ldev/roxandi/quill/core/DiagnosticSink;)Ldev/roxandi/quill/core/value/Curve;
+	public synthetic fun parse (Ldev/roxandi/quill/core/RawNode;Ldev/roxandi/quill/core/DiagnosticSink;)Ljava/lang/Object;
+}
+
 public abstract interface class dev/roxandi/quill/core/value/Distribution {
 }
 
@@ -842,6 +868,7 @@ public final class dev/roxandi/quill/core/value/ValueRegistry {
 	public final fun getChance ()Ldev/roxandi/quill/core/value/ValueType;
 	public final fun getColor ()Ldev/roxandi/quill/core/value/ValueType;
 	public final fun getCron ()Ldev/roxandi/quill/core/value/ValueType;
+	public final fun getCurve ()Ldev/roxandi/quill/core/value/ValueType;
 	public final fun getDayOfWeek ()Ldev/roxandi/quill/core/value/ValueType;
 	public final fun getDecimal ()Ldev/roxandi/quill/core/value/ValueType;
 	public final fun getDistribution ()Ldev/roxandi/quill/core/value/ValueType;
