@@ -6,6 +6,18 @@ All notable changes to Quill are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `quill-core`: `MergeRules` per `Category` (`Category(name, dir, rules)`): keys whose lists accumulate across
+  templates and layers instead of replacing each other (R-CFG-14), and the path operations `override`, `add` and
+  `remove` with transparent container keys (R-CFG-15). The defaults change nothing.
+- `quill-core`: diagnostic `QL-CFG-015` for a path operation whose path does not exist.
+
+### Changed
+
+- `quill-core`: `Category` has a third property `rules`; `Merger` takes an optional `accumulate` set and
+  `LayerStack.merge` optional `rules`. Source calls compile as before; the binary signatures changed.
+
 ## [0.1.1] - 2026-12-10
 
 ### Changed
