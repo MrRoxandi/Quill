@@ -2,7 +2,6 @@ package dev.roxandi.quill.testkit
 
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
-import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import java.time.ZoneId
 import java.time.ZoneOffset
@@ -10,7 +9,6 @@ import java.time.ZonedDateTime
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-@Tag("L-03")
 class VirtualClockTest {
     @Test
     fun `advance — moves milliseconds and ticks at twenty per second`() {

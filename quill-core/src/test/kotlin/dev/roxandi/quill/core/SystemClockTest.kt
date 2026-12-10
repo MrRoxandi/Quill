@@ -1,12 +1,10 @@
 package dev.roxandi.quill.core
 
 import io.kotest.matchers.shouldBe
-import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import java.time.ZoneId
 import java.time.ZoneOffset
 
-@Tag("L-03")
 class SystemClockTest {
     @Test
     fun `system clock — reads the real time and counts ticks`() {
