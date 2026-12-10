@@ -8,7 +8,6 @@ import dev.roxandi.quill.core.ScalarType
 import dev.roxandi.quill.core.Severity
 import dev.roxandi.quill.core.SourcePos
 import dev.roxandi.quill.testkit.shouldHaveDiagnostic
-import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
@@ -187,9 +186,7 @@ class CronExprTest {
     }
 
     @Test
-    fun `an expression that never matches — no moment within nine years`() {
-        shouldThrow<IllegalStateException> {
-            cron("0 0 31 2 *").next(moment("UTC", "2026-01-01T00:00:00"))
-        }
+    fun `an expression that never matches - QL-CFG-024 at the node`() {
+        invalid("0 0 31 2 *").message shouldBe "the expression matches no date within 9 years"
     }
 }

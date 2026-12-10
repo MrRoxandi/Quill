@@ -11,6 +11,7 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.Month
 import java.time.ZoneId
+import java.time.ZoneOffset
 import java.time.ZonedDateTime
 
 private const val FIELD_COUNT = 5
@@ -23,6 +24,9 @@ private const val DAYS_IN_WEEK = 7
 private const val MAX_YEARS = 9L
 private const val CRON_HINT =
     "write five fields such as \"0 18 * * MON-FRI\": minute, hour, day of month, month, day of week"
+
+// Satisfiability is checked from a fixed moment, so the same text is accepted or rejected on every machine.
+private val VALIDATION_START: ZonedDateTime = ZonedDateTime.of(2000, 1, 1, 0, 0, 0, 0, ZoneOffset.UTC)
 
 private val WHITESPACE = Regex("""\s+""")
 
@@ -96,9 +100,16 @@ public data class CronExpr(
      * The zone of [after] is used. A local time skipped by a daylight saving change gives the first valid instant
      * after the gap, and a repeated local time gives its first occurrence.
      *
-     * @throws IllegalStateException when no moment matches within nine years, as for the 31st of February
+     * @throws IllegalStateException when no moment matches within nine years; [parse] rejects such expressions, so a
+     * value that came from a config never throws
      */
-    public fun next(after: ZonedDateTime): ZonedDateTime {
+    public fun next(after: ZonedDateTime): ZonedDateTime =
+        search(after) ?: error("no moment matches ${format()} within $MAX_YEARS years after $after")
+
+    /** Whether a moment strictly after [after] matches, looked for exactly as [next] does. */
+    internal fun hasMoment(after: ZonedDateTime): Boolean = search(after) != null
+
+    private fun search(after: ZonedDateTime): ZonedDateTime? {
         val sortedHours = hours.sorted()
         val sortedMinutes = minutes.sorted()
         var date = after.toLocalDate()
@@ -109,7 +120,7 @@ public data class CronExpr(
             }
             date = date.plusDays(1)
         }
-        error("no moment matches ${format()} within $MAX_YEARS years after $after")
+        return null
     }
 
     /** The expression in canonical form, such as `0,15,30,45 * * * *`; parsing it gives the same value. */
@@ -204,13 +215,18 @@ public data class CronExpr(
                 throw InvalidCron("a cron expression has five fields: minute hour day-of-month month day-of-week")
             }
             val (minute, hour, day, month, weekday) = parts
-            return CronExpr(
-                minutes = parseField(minute, MINUTE_FIELD),
-                hours = parseField(hour, HOUR_FIELD),
-                daysOfMonth = parseField(day, DAY_FIELD),
-                months = parseField(month, MONTH_FIELD),
-                daysOfWeek = parseField(weekday, WEEKDAY_FIELD),
-            )
+            val expression =
+                CronExpr(
+                    minutes = parseField(minute, MINUTE_FIELD),
+                    hours = parseField(hour, HOUR_FIELD),
+                    daysOfMonth = parseField(day, DAY_FIELD),
+                    months = parseField(month, MONTH_FIELD),
+                    daysOfWeek = parseField(weekday, WEEKDAY_FIELD),
+                )
+            if (!expression.hasMoment(VALIDATION_START)) {
+                throw InvalidCron("the expression matches no date within $MAX_YEARS years")
+            }
+            return expression
         }
     }
 }
