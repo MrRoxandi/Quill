@@ -1,0 +1,83 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write # coverage comment
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Lint
+        run: ./gradlew ktlintCheck detekt --stacktrace
+
+      - name: Test
+        run: ./gradlew test -x :quill-architecture-tests:test --stacktrace
+
+      - name: Architecture tests
+        run: ./gradlew :quill-architecture-tests:test --stacktrace
+
+      - name: Coverage
+        run: ./gradlew koverVerify checkCoverageConfig --continue --stacktrace
+
+      # Runs after a failed coverage check too: that is when the numbers are needed.
+      - name: Coverage report
+        if: ${{ !cancelled() }}
+        run: |
+          ./gradlew koverXmlReport --continue || echo "::warning::some coverage reports are missing"
+          python3 - <<'PY' > coverage.md
+          import glob, xml.etree.ElementTree as ET
+
+          def percent(counters, kind):
+              missed, covered = counters.get(kind, (0, 0))
+              total = missed + covered
+              return f"{100 * covered / total:.1f}% ({covered}/{total})" if total else "-"
+
+          print("### Coverage\n\n| Module | Line | Branch |\n| --- | --- | --- |")
+          for path in sorted(glob.glob("*/build/reports/kover/report.xml")):
+              counters = {
+                  c.get("type"): (int(c.get("missed")), int(c.get("covered")))
+                  for c in ET.parse(path).getroot().findall("counter")
+              }
+              if sum(counters.get("LINE", (0, 0))):
+                  print(f"| {path.split('/')[0]} | {percent(counters, 'LINE')} | {percent(counters, 'BRANCH')} |")
+          print("\nModules without production code are not listed.")
+          PY
+          cat coverage.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Coverage comment
+        if: ${{ !cancelled() && github.event.pull_request.head.repo.full_name == github.repository }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh pr comment "${{ github.event.pull_request.number }}" --body-file coverage.md --edit-last --create-if-none
+
+      - name: Build
+        run: ./gradlew build --stacktrace
+
+      # The four published artifacts and their POM must resolve from a local repository.
+      - name: Publish to local Maven
+        run: |
+          ./gradlew publishToMavenLocal --stacktrace
+          version=$(sed -n 's/^quillVersion=//p' gradle.properties)
+          for module in quill-core quill-expr quill-actions quill-testkit; do
+            test -f ~/.m2/repository/dev/roxandi/quill/$module/$version/$module-$version.pom \
+              || { echo "::error::$module POM is missing"; exit 1; }
+          done

@@ -1,0 +1,4 @@
+config-version: 1
+id: demo
+priority: 10
+requires: []

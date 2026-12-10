@@ -1,0 +1,17 @@
+* text=auto eol=lf
+
+*.jar binary
+*.png binary
+*.jpg binary
+*.webp binary
+*.db binary
+
+gradlew text eol=lf
+gradlew.bat text eol=crlf
+*.bat text eol=crlf
+
+*.kt text diff=kotlin
+*.kts text diff=kotlin
+*.yml text
+*.yaml text
+*.md text

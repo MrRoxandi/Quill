@@ -1,0 +1,13 @@
+# Coverage thresholds per module, line and branch in percent (docs/TESTING.md §2).
+# Raising a threshold is free; lowering one needs approval from the owner.
+
+[default]
+line = 95
+branch = 90
+
+[modules."quill-testkit"]
+line = 80
+branch = 70
+
+[excluded]
+modules = ["quill-architecture-tests", "quill-benchmarks"]

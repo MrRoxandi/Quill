@@ -1,0 +1,5 @@
+# Changes here need a human review.
+/**/api/** @MrRoxandi
+/gradle/coverage-thresholds.toml @MrRoxandi
+/gradle/libs.versions.toml @MrRoxandi
+/quill-expr/**/sandbox/** @MrRoxandi

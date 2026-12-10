@@ -1,0 +1,19 @@
+config-version: 1
+extends: [templates/base, templates/loud]
+params: { lock: 90s, label: box }
+size: "*1.5"            # 20 (из loud) * 1.5 = 30
+tags+: [delta]
+tags-: [beta]
+meta!: { shape: circle }  # color из base удалён
+weights:
+  common: 60
+  rare: "=online > 25 ? 10 : 0"
+on:
+  start+:
+    - say{text="hello {player}"} ?online >= 2
+  tick{every=5s}:
+    - sequence:
+        - say{text=one}
+        - delay{t=2s}
+        - say{text=two}
+  finish: ~                 # удалить унаследованный обработчик

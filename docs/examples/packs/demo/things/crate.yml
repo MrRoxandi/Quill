@@ -1,0 +1,3 @@
+config-version: 1
+extends: [templates/base]    # нет в паке → берётся из корня
+params: { label: crate }
