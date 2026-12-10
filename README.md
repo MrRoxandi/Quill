@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/quill-logo.webp" width="150" alt="Quill logo">
+</p>
+
 <h1 align="center">Quill</h1>
 
 <p align="center">
