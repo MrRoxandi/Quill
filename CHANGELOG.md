@@ -12,6 +12,9 @@ All notable changes to Quill are documented here. The format follows
   `Curve.parseNamed` for a map of named curves (R-EXP-09).
 - `quill-expr`: `ExprScope.curves` declares `curve(name, x)` over a set of named curves; an unknown
   name is `QL-EXP-002` at compile time (R-EXP-09).
+- `quill-actions`: `ActionCompiler.event` compiles one event string outside an `on:` block, and
+  `ActionCompiler.actions(node, event, sink)` and `ActionCompiler.condition(node, event, sink)` compile
+  in the scope of that event (R-ACT-05, R-ACT-06).
 
 ## [0.1.1] - 2026-12-10
 
