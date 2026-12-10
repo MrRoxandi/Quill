@@ -6,6 +6,7 @@ import dev.roxandi.quill.core.MapNode
 import dev.roxandi.quill.core.RawNode
 import dev.roxandi.quill.core.ScalarNode
 import dev.roxandi.quill.core.ScalarType
+import dev.roxandi.quill.core.SourcePos
 import dev.roxandi.quill.core.value.Chance
 import dev.roxandi.quill.core.value.QDuration
 import dev.roxandi.quill.core.value.ValueRegistry
@@ -24,6 +25,9 @@ private val KEYS =
 // `repeat` is unrolled at load, so it has a limit.
 private const val MAX_REPEAT = 100
 
+// A list unrolls to at most this many actions, repeats included: nested repeats multiply, so each one is counted.
+private const val MAX_ACTIONS = 10_000
+
 /**
  * The grammar of R-ACT: a line `mechanic{args} @targeter ?condition ~delay` (R-ACT-02) and the flows of R-ACT-03.
  * Every mistake is a diagnostic at the part it belongs to, never an exception.
@@ -34,6 +38,10 @@ internal class ActionParser(
     private val values: ValueRegistry,
     private val condition: (RawNode) -> CompiledExpr<Boolean>?,
 ) {
+    // The actions of this parser so far, every repeat unrolled; one parser is one top-level list.
+    private var produced = 0L
+    private var overflowed = false
+
     /** The actions of a list, in the order of the file; a `delay{…}` line of its own moves what follows it. */
     fun actions(node: RawNode?): List<CompiledAction> {
         if (node == null) return emptyList()
@@ -53,8 +61,9 @@ internal class ActionParser(
     }
 
     /** One action of a list: a line of R-ACT-02, a flow of R-ACT-03, or `~` for nothing at all. */
-    fun action(node: RawNode): CompiledAction? =
-        when (node) {
+    fun action(node: RawNode): CompiledAction? {
+        if (!reserve(1, node.pos)) return null
+        return when (node) {
             is ScalarNode -> {
                 if (node.type == ScalarType.NULL) null else short(Line(node.value, node.pos))
             }
@@ -68,6 +77,23 @@ internal class ActionParser(
                 calls.wrong(node.pos, "an action is a line or a map, not a list")
             }
         }
+    }
+
+    // Reports the first list that grows past MAX_ACTIONS, and builds nothing more of it (QL-ACT-001).
+    private fun reserve(
+        count: Long,
+        at: SourcePos,
+    ): Boolean {
+        if (!overflowed && produced + count <= MAX_ACTIONS) {
+            produced += count
+            return true
+        }
+        if (!overflowed) {
+            overflowed = true
+            calls.wrong(at, "more than $MAX_ACTIONS actions, counting every repeat unrolled")
+        }
+        return false
+    }
 
     @Suppress("ReturnCount", "CyclomaticComplexMethod")
     private fun short(line: Line): CompiledAction? {
@@ -196,7 +222,10 @@ internal class ActionParser(
                             ?.let {
                                 duration(it, DiagnosticCode.ACTION_ARGUMENT) ?: return null
                             }?.ticks ?: 0L
+                    val before = produced
                     val turns = body(map, "do") ?: return null
+                    // The body is counted already; each further turn adds as much again. Checked before unrolling.
+                    if (!reserve((times - 1).toLong() * (produced - before), head.pos)) return null
                     listOf(ActionBranch(1.0, List(times) { turn -> turns.map { it.later(turn * every) } }.flatten()))
                 }
 
