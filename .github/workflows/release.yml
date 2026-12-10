@@ -1,0 +1,45 @@
+# On a v* tag: the four libraries to GitHub Packages and a GitHub release.
+# Before the first tag: bump quillVersion in gradle.properties to the tag without the v.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Prepare version and notes
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          grep -qx "quillVersion=$version" gradle.properties
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          awk -v v="## [$version]" 'index($0, v) == 1 {on=1; next} /^(## |\[)/ {on=0} on' CHANGELOG.md > notes.md
+
+      - name: Build
+        run: ./gradlew build --stacktrace
+
+      - name: Publish
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./gradlew publish --stacktrace
+
+      - name: GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release create "$GITHUB_REF_NAME" --title "Quill $VERSION" --notes-file notes.md

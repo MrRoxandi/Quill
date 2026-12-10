@@ -3,6 +3,11 @@ plugins {
     id("quill.test")
 }
 
+// The architecture rules are not published, so they have no API to keep compatible.
+extensions.configure<kotlinx.validation.ApiValidationExtension> {
+    validationDisabled = true
+}
+
 // The rules read the sources, the specification and the contribution rules of the repository;
 // without these inputs a violation would not re-run the cached test.
 tasks.test {

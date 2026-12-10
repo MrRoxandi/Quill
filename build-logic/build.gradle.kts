@@ -4,7 +4,7 @@ plugins {
 
 dependencies {
     // Gradle plugin ids from the catalog, turned into their marker artifacts.
-    listOf(libs.plugins.kotlin.jvm, libs.plugins.kover, libs.plugins.ktlint, libs.plugins.detekt).forEach {
+    listOf(libs.plugins.kotlin.jvm, libs.plugins.kover, libs.plugins.ktlint, libs.plugins.detekt, libs.plugins.binaryCompatibility).forEach {
         val plugin = it.get()
         implementation("${plugin.pluginId}:${plugin.pluginId}.gradle.plugin:${plugin.version}")
     }

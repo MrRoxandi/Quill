@@ -7,16 +7,41 @@ the API, and every such change is listed here.
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-10
+
 ### Added
 
+- `quill-core`: a YAML 1.2 loader that keeps the file, line and column of every node, `RawNode` trees,
+  diagnostics with `QL-...` codes, content sources with `pack.yml` and per-pack ids.
+- `quill-core`: templates with `extends` and `${...}` parameters, merging with per-key suffixes,
+  consumer layers and pack patches.
+- `quill-core`: value types — durations, rates, ratios, ranges, distributions, chances, ids, tags,
+  colors, times of day, days of the week, cron expressions and time windows — with units a consumer adds.
+- `quill-core`: the Kotlin schema DSL, validation, the JSON Schema export, `ContentCompiler` with its
+  atomic `ContentSnapshot`, and config migrations.
+- `quill-expr`: shorthand translation to JEXL 3, `ExprScope`, typed `CompiledExpr`, the `all`/`any`/`not`
+  condition groups and the sandbox of `JexlPermissions` and `JexlFeatures`; a bad expression never
+  throws at a caller.
+- `quill-actions`: action strings with placeholders and `?`/`!`/`~` modifiers, the `sequence`, `random`,
+  `chance`, `repeat` and `if` blocks, `ActionRegistry`, `on:` blocks as `HandlerSet` and `ActionRuntime`
+  over an `ActionHost`.
+- `quill-testkit`: `VirtualClock`, `SeededRandom`, `GoldenFile` with `-Pgolden.update=true`,
+  `FixtureLoader` for `docs/examples/**`, `DiagnosticsAssert` and `FakeActionHost`.
+- Architecture tests for the rules of `docs/TESTING.md` §5: no platform imports, module layers,
+  third-party APIs kept at home, clocks and randomness, KDoc on public types, stateless singletons,
+  and diagnostic codes known to `docs/SPEC.md` §9.
 - Repository scaffolding: six Gradle modules, build-logic with the `quill.kotlin`, `quill.test`,
   `quill.publish` and `quill.coverage` convention plugins, detekt and ktlint.
 - `LICENSE` (GPL-3.0-or-later), README, changelog, editor configuration and the contribution
   rules of the repository.
 - Coverage thresholds per module in `gradle/coverage-thresholds.toml`, read by the build; the
   `checkCoverageConfig` task fails when a module has no tests.
-- Architecture tests for the rules of `docs/TESTING.md` §5: no platform imports, module layers,
-  third-party APIs kept at home, clocks and randomness, KDoc on public types, stateless singletons,
-  and diagnostic codes known to `docs/SPEC.md` §9.
 - GitHub Actions: lint, tests, architecture tests, coverage with a pull-request comment, build,
   and a check that the four published artifacts reach the local Maven repository.
+- `binary-compatibility-validator` with the `api/*.api` dumps of `quill-core`, `quill-expr`,
+  `quill-actions` and `quill-testkit`, checked by `apiCheck` in `build`.
+- Releases to GitHub Packages and a `release` workflow that runs on a `v*` tag: version check, build,
+  publish and a GitHub release with the notes of this file.
+
+[Unreleased]: https://github.com/MrRoxandi/Quill/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/MrRoxandi/Quill/releases/tag/v0.1.0

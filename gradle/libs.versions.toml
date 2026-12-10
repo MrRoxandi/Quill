@@ -8,6 +8,7 @@ kotest = "6.2.7"
 konsist = "0.18.1"
 jmh = "0.7.4"
 kover = "0.9.11"
+binaryCompatibility = "0.18.2"
 ktlintplugin = "15.0.0"
 ktlintEngine = "1.8.0"
 # Alpha on purpose: stable detekt 1.23 cannot run on Java 25.
@@ -25,6 +26,7 @@ konsist = { module = "com.lemonappdev:konsist", version.ref = "konsist" }
 [plugins]
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kover = { id = "org.jetbrains.kotlinx.kover", version.ref = "kover" }
+binaryCompatibility = { id = "org.jetbrains.kotlinx.binary-compatibility-validator", version.ref = "binaryCompatibility" }
 ktlint = { id = "org.jlleitschuh.gradle.ktlint", version.ref = "ktlintplugin" }
 detekt = { id = "dev.detekt", version.ref = "detekt" }
 jmh = { id = "me.champeau.jmh", version.ref = "jmh" }

@@ -1,0 +1,48 @@
+public final class dev/roxandi/quill/expr/CompiledExpr {
+	public final fun evaluate (Ldev/roxandi/quill/expr/ExprContext;Ljava/lang/Object;)Ljava/lang/Object;
+	public final fun getJexl ()Ljava/lang/String;
+}
+
+public final class dev/roxandi/quill/expr/DurationUnit : java/lang/Enum {
+	public static final field MILLIS Ldev/roxandi/quill/expr/DurationUnit;
+	public static final field TICKS Ldev/roxandi/quill/expr/DurationUnit;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/roxandi/quill/expr/DurationUnit;
+	public static fun values ()[Ldev/roxandi/quill/expr/DurationUnit;
+}
+
+public abstract interface class dev/roxandi/quill/expr/ExprContext {
+	public abstract fun getRandom ()Ldev/roxandi/quill/core/RandomSource;
+	public abstract fun value (Ljava/lang/String;Ljava/util/List;)Ljava/lang/Object;
+}
+
+public final class dev/roxandi/quill/expr/ExprScope {
+	public fun <init> ()V
+	public final fun allow (Ljava/lang/String;I[Ljava/lang/String;)V
+	public final fun copy ()Ldev/roxandi/quill/expr/ExprScope;
+	public final fun declares (Ljava/lang/String;)Z
+	public final fun function (Ljava/lang/String;Ljava/util/List;Lkotlin/reflect/KClass;)V
+	public static synthetic fun function$default (Ldev/roxandi/quill/expr/ExprScope;Ljava/lang/String;Ljava/util/List;Lkotlin/reflect/KClass;ILjava/lang/Object;)V
+	public final fun objectVariable (Ljava/lang/String;[Lkotlin/Pair;)V
+	public final fun variable (Ljava/lang/String;Lkotlin/reflect/KClass;)V
+}
+
+public final class dev/roxandi/quill/expr/ExpressionCompiler {
+	public fun <init> (Ldev/roxandi/quill/expr/ExprScope;Ldev/roxandi/quill/core/Clock;Ldev/roxandi/quill/expr/DurationUnit;Lkotlin/jvm/functions/Function1;)V
+	public synthetic fun <init> (Ldev/roxandi/quill/expr/ExprScope;Ldev/roxandi/quill/core/Clock;Ldev/roxandi/quill/expr/DurationUnit;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun condition (Ldev/roxandi/quill/core/RawNode;Ldev/roxandi/quill/core/DiagnosticSink;)Ldev/roxandi/quill/expr/CompiledExpr;
+	public final fun condition (Ljava/lang/String;Ldev/roxandi/quill/core/SourcePos;Ldev/roxandi/quill/core/DiagnosticSink;)Ldev/roxandi/quill/expr/CompiledExpr;
+	public final fun formula (Ljava/lang/String;Ldev/roxandi/quill/core/SourcePos;Ldev/roxandi/quill/core/DiagnosticSink;)Ldev/roxandi/quill/expr/CompiledExpr;
+}
+
+public final class dev/roxandi/quill/expr/ExpressionCompilerKt {
+	public static final fun test (Ldev/roxandi/quill/expr/CompiledExpr;Ldev/roxandi/quill/expr/ExprContext;)Z
+}
+
+public final class dev/roxandi/quill/expr/ShorthandTranslator {
+	public fun <init> (Ldev/roxandi/quill/expr/ExprScope;Ldev/roxandi/quill/expr/DurationUnit;)V
+	public synthetic fun <init> (Ldev/roxandi/quill/expr/ExprScope;Ldev/roxandi/quill/expr/DurationUnit;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun condition (Ljava/lang/String;Ldev/roxandi/quill/core/SourcePos;Ldev/roxandi/quill/core/DiagnosticSink;)Ljava/lang/String;
+	public final fun formula (Ljava/lang/String;Ldev/roxandi/quill/core/SourcePos;Ldev/roxandi/quill/core/DiagnosticSink;)Ljava/lang/String;
+}
+
