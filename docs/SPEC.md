@@ -72,14 +72,15 @@ Consumer (a plugin)
 | Time window | `HH:mm-HH:mm`, may cross midnight | `"22:00-02:00"` | `TimeWindow` |
 | Day of week | `MON…SUN` | `SAT` | `DayOfWeek` |
 | Cron | 5 fields: minute, hour, day of month, month, day of week | `"0 18 * * FRI"` | `CronExpr` |
+| Curve | a list of points `[x, y]` (R-EXP-09) | `[[0, 1], [0.5, 0.8], [1, 0]]` | `Curve` |
 | Formula | a string with `=` at the start (§6) | `"=online > 25 ? 10 : 0"` | `CompiledExpr<T>` |
 | Enum | values from the consumer's `enum`, case does not matter | `virtual` | `E` |
 
 A value type is a `ValueType<T>`: `parse(node, sink): T?` reports a bad entry to the `DiagnosticSink`, `format(T)` gives the text from which `parse` returns an equal value (R-VAL-01), and `schema: ValueSchema` describes the text for JSON Schema (R-SCM-04). `ValueRegistry` contains the built-in types and accepts consumer types (`register`); the consumer adds duration units and ratio units (`b` in `6/4b`) through `registerDurationUnit` and `registerRatioUnit`, a taken symbol is an exception at registration (R-VAL-02). `QDuration` stores whole ticks and converts them to milliseconds by `MILLIS_PER_TICK`.
 
-`Distribution` is a hierarchy without a type parameter: `Normal(mean, deviation)` and `Uniform(from, to)` for numbers, `Weighted(weights)` for choosing a label by weight. A color is `#rrggbb`, `#aarrggbb` or one of the 16 MiniMessage names (`black`, `dark_blue` … `white`). Cron and the time window are registered as the built-in types `cron` and `time-window`.
+`Distribution` is a hierarchy without a type parameter: `Normal(mean, deviation)` and `Uniform(from, to)` for numbers, `Weighted(weights)` for choosing a label by weight. A color is `#rrggbb`, `#aarrggbb` or one of the 16 MiniMessage names (`black`, `dark_blue` … `white`). Cron, the time window and the curve are registered as the built-in types `cron`, `time-window` and `curve`; a curve is the one built-in type written as a YAML list, so its schema type is `array` and its `format` is a flow list.
 
-- **R-VAL-01.** Every type satisfies the property `parse(format(x)) == x` (a property test for durations, rates, ranges, chances, colors, windows, cron).
+- **R-VAL-01.** Every type satisfies the property `parse(format(x)) == x` (a property test for durations, rates, ranges, chances, colors, windows, cron, curves).
 - **R-VAL-02.** Duration units are extended by the consumer: `registerDurationUnit("gd", ticks = 24_000)`. A conflict of unit names is a registration error (an exception at startup, not a diagnostic).
 - **R-VAL-03.** A range `a..b` with `a > b` is `QL-CFG-023`. A random value from a range is taken only at the moment of use and only through `RandomSource`.
 - **R-VAL-04.** `CronExpr.next(after: ZonedDateTime): ZonedDateTime` is deterministic and takes the daylight saving time transition into account (a skipped hour is the nearest next moment, a repeated one is the first). Supported: `*`, lists `a,b`, ranges `a-b`, step `*/n` and `a-b/n`, names `MON…SUN`, `JAN…DEC`. Day of week: `MON=1…SUN=7`, `0` is Sunday too. If both the day of month and the day of week are restricted, either of them matching is enough (as in crontab). A bad expression is `QL-CFG-024`; an expression that never fires in 9 years (for example, `0 0 31 2 *`) is also `QL-CFG-024`, so `next` on a parsed value does not throw.
@@ -134,6 +135,11 @@ Conditions and formulas are computed by Apache Commons JEXL 3. On top of it — 
 - **R-EXP-06.** An evaluation error (division by zero, null) does not throw an exception to the caller: a condition is `false`, a formula takes the fallback value the caller passes to `evaluate`; a warning in the `DiagnosticSink` no more than once a minute per expression (`QL-EXP-020`).
 - **R-EXP-07.** `random()` in expressions comes from the context's `RandomSource`.
 - **R-EXP-08.** A list of conditions (`conditions: [a, b]`) is `a && b`; the map `any: [...]` / `all: [...]` / `not: …` holds logical groups. Everything is compiled into one expression. An empty list and an empty `all` are true, an empty `any` is false.
+- **R-EXP-09.** A curve is a piecewise linear function: a list of points `[x, y]`, at least two, each exactly two numbers, x strictly growing (no sorting, a repeated x is refused). Between two points the value is linear, before the first and after the last point it is the value of that point. A bad curve is `QL-CFG-021` at the offending node (the list, or the point) with an example in the hint. `Curve.parseNamed(node, sink)` reads a map "name → points" (a `curves.yml` of the consumer): a name is `[a-z_][a-z0-9_]*`, `config-version` is skipped, a bad name (`QL-CFG-021` at the key) or a bad curve is left out and the rest are kept. `ExprScope.curves(curves)` declares `curve(name, x)`, a number: `name` is one of the curve names, another one is `QL-EXP-002` with a hint at compile time (a name that is a keyword is written quoted, `curve('in', x)`); `x` is a number. The library computes the value itself inside the sandbox, the `ExprContext` is not asked. Merging curves from several sources is the consumer's business.
+
+```yaml
+lay_by_hunger: [[0.0, 1.0], [0.5, 0.8], [1.0, 0.0]]   # curve(lay_by_hunger, need) * 2
+```
 
 ## 7. Action strings and `on:` blocks (R-ACT)
 

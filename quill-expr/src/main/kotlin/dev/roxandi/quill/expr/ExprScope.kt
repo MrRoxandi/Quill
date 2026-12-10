@@ -15,6 +15,8 @@ internal class FunctionInfo(
     val name: String,
     val args: List<ExprType>,
     val returns: ExprType,
+    // The value of a call that the library computes itself, such as `curve`; null asks the ExprContext.
+    val body: ((List<Any>) -> Any)? = null,
 )
 
 // The names that the expression language itself uses; a consumer cannot take them.
@@ -35,8 +37,8 @@ private val BUILT_IN = setOf("tag", "random")
  */
 public class ExprScope {
     private val variables = LinkedHashMap<String, VariableInfo>()
-    private val functions = LinkedHashMap<String, FunctionInfo>()
-    private val allowed = HashMap<Pair<String, Int>, Set<String>>()
+    internal val functions = LinkedHashMap<String, FunctionInfo>()
+    internal val allowed = HashMap<Pair<String, Int>, Set<String>>()
 
     /** Declares [name] as a variable of [type]; its value comes from [ExprContext] at evaluation. */
     public fun variable(

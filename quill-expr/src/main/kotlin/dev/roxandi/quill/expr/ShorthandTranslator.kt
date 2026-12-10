@@ -60,6 +60,7 @@ internal sealed interface Access {
     data class Call(
         override val key: String,
         override val type: ExprType,
+        val body: ((List<Any>) -> Any)? = null,
     ) : Access
 }
 
@@ -507,7 +508,7 @@ private class Parser(
         val args = arguments(function)
         if (args.size != function.args.size) wrongArity(name, function.args.size)
         val index = accesses.size
-        accesses += Access.Call(name, function.returns)
+        accesses += Access.Call(name, function.returns, function.body)
         val code = (listOf(index.toString()) + args.map { it.code }).joinToString(", ")
         return Term(function.returns, "$name(${args.joinToString { it.text }})", "_.call($code)")
     }
@@ -585,7 +586,8 @@ private class Parser(
         function: String,
         allowed: Set<String>,
     ): Term {
-        if (!isName() || next.text in RESERVED) badArgument("$function takes a name")
+        // A quoted name may be a keyword: `curve('in', x)` for a curve named `in`.
+        if (!isName() || (next.kind == TokenKind.WORD && next.text in RESERVED)) badArgument("$function takes a name")
         val name = take().text
         if (name !in allowed) {
             val hint = closestMatch(name, allowed)?.let { "did you mean \"$it\"?" }

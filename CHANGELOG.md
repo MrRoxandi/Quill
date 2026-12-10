@@ -6,6 +6,13 @@ All notable changes to Quill are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `quill-core`: the `curve` value type — a piecewise linear `Curve` of points `[x, y]` — and
+  `Curve.parseNamed` for a map of named curves (R-EXP-09).
+- `quill-expr`: `ExprScope.curves` declares `curve(name, x)` over a set of named curves; an unknown
+  name is `QL-EXP-002` at compile time (R-EXP-09).
+
 ## [0.1.1] - 2026-12-10
 
 ### Changed
