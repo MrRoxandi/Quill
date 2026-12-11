@@ -263,6 +263,12 @@ class ActionEdgeCaseTest {
 
     @Test
     @Tag("R-ACT-01")
+    fun `a mechanic named delay — refused, the delay line is the scheduler`() {
+        assertThrows(IllegalArgumentException::class.java) { ActionRegistry().mechanic(MechanicDef("delay")) }
+    }
+
+    @Test
+    @Tag("R-ACT-01")
     fun `a piece of a word — its YAML type`() {
         typeOf("true") shouldBe ScalarType.BOOL
         typeOf("false") shouldBe ScalarType.BOOL
