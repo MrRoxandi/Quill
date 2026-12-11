@@ -97,4 +97,55 @@ class JsonSchemaTest {
         // An `on:` block of a consumer that declared no events still takes event names.
         assertTrue("\"additionalProperties\"" in json, json)
     }
+
+    @Test
+    fun `an unknown key — not refused by the schema, as the compiler only warns`() {
+        val registry =
+            SchemaRegistry().apply {
+                schema("things") {
+                    key("name", text())
+                    key("meta") { key("color", color()) }
+                }
+            }
+        val json = checkNotNull(JsonSchemaExporter(registry).export("things"))
+
+        assertTrue("\"additionalProperties\": false" !in json, json)
+    }
+
+    @Test
+    fun `a default of the YAML tree — written as its value`() {
+        val pos = SourcePos("things", 1, 1)
+        val registry =
+            SchemaRegistry().apply {
+                schema("things") {
+                    key("label", text(), default = ScalarNode("gold", ScalarType.STRING, pos))
+                    key("rows", int(1..6), default = ScalarNode("3", ScalarType.INT, pos))
+                    key("on", bool(), default = ScalarNode("true", ScalarType.BOOL, pos))
+                    key("tags", list(text()), default = ListNode(listOf(ScalarNode("a", ScalarType.STRING, pos)), pos))
+                    key(
+                        "weights",
+                        map(text()),
+                        default =
+                            MapNode(
+                                mapOf(
+                                    "a" to
+                                        MapEntry(
+                                            ScalarNode("a", ScalarType.STRING, pos),
+                                            ScalarNode("1", ScalarType.INT, pos),
+                                        ),
+                                ),
+                                pos,
+                            ),
+                    )
+                }
+            }
+        val json = checkNotNull(JsonSchemaExporter(registry).export("things"))
+
+        assertTrue("\"default\": \"gold\"" in json, json)
+        assertTrue("\"default\": 3" in json, json)
+        assertTrue("\"default\": true" in json, json)
+        assertTrue("\"default\": [\n" in json && "\"a\"" in json, json)
+        assertTrue("\"default\": {\n" in json && "\"a\": 1" in json, json)
+        assertTrue("ScalarNode" !in json && "MapNode" !in json, json)
+    }
 }

@@ -133,7 +133,7 @@ schema("drops") {
 - **R-SCM-01.** An unknown key is warning `QL-CFG-020` with a hint of the nearest known one (Levenshtein distance ≤ 2).
 - **R-SCM-02.** A wrong type is `QL-CFG-021`; a missing required key is `QL-CFG-022` (checked after merging and only for non-abstract files). A key with `default` gets that value before the required keys are checked. A category without a schema is compiled without key checks.
 - **R-SCM-03.** Consumer modules can extend the schema of a section (`extend("drops") { … }`) before the content is compiled; a repeated key is a registration error.
-- **R-SCM-04.** `JsonSchemaExporter` emits a JSON Schema (draft 2020-12) for every category — for autocompletion in an IDE. A golden test on the schema of the examples.
+- **R-SCM-04.** `JsonSchemaExporter` emits a JSON Schema (draft 2020-12) for every category — for autocompletion in an IDE. A golden test on the schema of the examples. A section takes keys it does not name (no `additionalProperties: false`), since an unknown key is only warning `QL-CFG-020`; a key's default that is a YAML node is written as its value.
 - **R-SCM-05.** A key can be marked `requiresFeature("worldguard")`. If the consumer reported that the feature is unavailable (the plugin is missing) — warning `QL-CFG-030 "X is required"`, the rule with this key is turned off, the rest loads. A rule that is off reports nothing else either: a required key under it is not `QL-CFG-022`.
 
 `handlers(events = …)` is checked here for the shape "event → list of actions"; the words themselves are checked when the consumer compiles `on:` with its `ActionRegistry` (R-ACT-05).

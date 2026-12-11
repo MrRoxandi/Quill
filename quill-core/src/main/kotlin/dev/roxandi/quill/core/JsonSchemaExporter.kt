@@ -12,6 +12,9 @@ private const val INHERITED_PATTERN = """^([*+-]\d+(\.\d+)?|.*\$\{.*)$"""
 
 private const val INHERITED = "inherited"
 
+// A number or a boolean as JSON writes it.
+private val JSON_LITERAL = Regex("""-?(0|[1-9]\d*)(\.\d+)?([eE][+-]?\d+)?|true|false""")
+
 /**
  * The JSON Schema (draft 2020-12) of a category of R-SCM-04, for completion and checks in an editor. A file takes keys
  * from templates and changes them with the merge operators of R-CFG-07, so the schema requires no key and must not
@@ -90,14 +93,14 @@ public class JsonSchemaExporter(
         type.fields.forEach { (name, field) ->
             val shape = LinkedHashMap(inheritable(field.type))
             field.feature?.let { shape["description"] = "Needs $it." }
-            field.default?.let { shape["default"] = it }
+            field.default?.let { shape["default"] = (it as? RawNode)?.let(::plain) ?: it }
             properties[name] = shape
         }
+        // No additionalProperties: an unknown key is a warning of the compiler (QL-CFG-020), not an error.
         return mapOf(
             "type" to "object",
             "properties" to properties,
             "patternProperties" to mapOf(OPERATOR_KEY to emptyMap<String, Any>()),
-            "additionalProperties" to false,
         )
     }
 
@@ -145,6 +148,33 @@ public class JsonSchemaExporter(
 
     private fun inheritable(type: SchemaType): Map<String, Any> =
         mapOf("anyOf" to listOf(shape(type), mapOf("\$ref" to "#/\$defs/$INHERITED")))
+}
+
+// A default written in YAML: a scalar as its value (a number or boolean as itself), a map or a list in the same shape.
+private fun plain(node: RawNode): Any =
+    when (node) {
+        is ScalarNode -> {
+            when {
+                node.type == ScalarType.NULL -> Literal("null")
+                node.type != ScalarType.STRING && JSON_LITERAL.matches(node.value) -> Literal(node.value)
+                else -> node.value
+            }
+        }
+
+        is ListNode -> {
+            node.items.map(::plain)
+        }
+
+        is MapNode -> {
+            node.entries.mapValues { plain(it.value.value) }
+        }
+    }
+
+// Written as it is, without the quotes of a string.
+private class Literal(
+    private val text: String,
+) {
+    override fun toString(): String = text
 }
 
 // No JSON library is on the whitelist of SPEC §10, and writing maps, lists and plain values is this short.
