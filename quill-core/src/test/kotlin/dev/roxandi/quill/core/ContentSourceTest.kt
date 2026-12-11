@@ -397,7 +397,7 @@ class ContentSourceTest {
     }
 
     @Test
-    fun `two files of one category with one id — the later is QL-CFG-002 and left out`(
+    fun `two files of one category with one id — the later is QL-CFG-003 and left out`(
         @TempDir root: Path,
     ) {
         root.file("things/box.yml", "a: 1")
@@ -406,7 +406,7 @@ class ContentSourceTest {
         val source = ContentSource(root, listOf(Category("things", "things"), Category("things", "more")))
 
         source.files.map { it.path } shouldBe listOf("things/box.yml")
-        source.sink.diagnostics.shouldHaveDiagnostic("QL-CFG-002", file = "more/box.yml")
+        source.sink.diagnostics.shouldHaveDiagnostic("QL-CFG-003", file = "more/box.yml")
         source.sink.hasErrors() shouldBe true
     }
 

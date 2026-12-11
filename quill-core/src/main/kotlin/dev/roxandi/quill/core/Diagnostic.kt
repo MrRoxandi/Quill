@@ -20,6 +20,9 @@ public enum class DiagnosticCode(
     /** The `id:` key of a file does not match the path of that file. */
     ID_MISMATCH("QL-CFG-002", Severity.ERROR),
 
+    /** Two files of one category have the same id; the later one is left out. */
+    DUPLICATE_ID("QL-CFG-003", Severity.ERROR),
+
     /** A content pack is not loaded because a pack it requires is absent. */
     PACK_REQUIRES("QL-CFG-040", Severity.ERROR),
 

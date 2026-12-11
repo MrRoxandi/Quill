@@ -246,7 +246,7 @@ public class ContentSource(
             val earlier = seen.putIfAbsent(file.category to file.id, file.path)
             if (earlier != null) {
                 val message = "the id ${file.id} of ${file.category} is already used by $earlier"
-                sink.report(Diagnostic(DiagnosticCode.ID_MISMATCH, message, SourcePos(file.path, 1, 1)))
+                sink.report(Diagnostic(DiagnosticCode.DUPLICATE_ID, message, SourcePos(file.path, 1, 1)))
             }
             earlier == null
         }

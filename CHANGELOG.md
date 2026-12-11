@@ -6,6 +6,32 @@ All notable changes to Quill are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- `quill-core`: folders and files whose name starts with a dot, such as the `.backup/` of a migration, are no
+  longer read as content or patches.
+- `quill-core`: a folder that cannot be listed is `QL-CFG-001` and is skipped instead of throwing.
+- `quill-core`: a migration quotes text with `": "` or trailing spaces, and adds a key after a block scalar
+  instead of inside it, so the written file reads back.
+- `quill-core`: `ContentSource.files` follows the pack order (priority, then id).
+- `quill-expr`: `tag("...")` takes only a tag name and escapes it, so a quote cannot close the literal.
+- `quill-actions`: `random: []` is `QL-ACT-001` instead of running a mechanic named `random`.
+- `quill-actions`: a `repeat:` map with a key other than `times` and `every` is `QL-ACT-001`.
+
+### Changed
+
+- `quill-core`: a second file of one category with the same id is the new `QL-CFG-003`, and the later one is
+  left out.
+- `quill-core`: a pack id must use only `a-z`, `0-9`, `_`, `.`, `-` (`QL-CFG-041`), and an `id:` that is not
+  text is `QL-CFG-002`.
+- `quill-core`: a parameter whose default is a color, time, day of week, cron, time window or distribution
+  keeps that type, so a child value of another type is refused.
+- `quill-core`: the exported JSON Schema allows unknown keys (they are warnings of the compiler) and writes
+  YAML defaults as values.
+- `quill-expr`: text starting with `minecraft:` is no longer shortened.
+- `quill-actions`: an `on:` handler with any bad action is left out whole (R-ACT-05); a mechanic cannot be
+  named `delay`; `HandlerSet.of` documents that handlers are chosen by event name only.
+
 ## [0.2.0] - 2026-12-11
 
 ### Added
