@@ -7,13 +7,25 @@ public enum class Severity {
 }
 
 /**
+ * The code of a diagnostic: one of the library's [DiagnosticCode], or a code of the consumer, such as an enum of
+ * `MN-…` codes, reported into the same [DiagnosticSink]. A consumer's [id] must not start with `QL-`.
+ */
+public interface Code {
+    /** The code as it is shown, such as `QL-CFG-021`. */
+    public val id: String
+
+    /** The level of every diagnostic with this code. */
+    public val severity: Severity
+}
+
+/**
  * Every diagnostic code of the library, with the level and the meaning of `docs/SPEC.md` §9. Codes are never reused
  * for another meaning.
  */
 public enum class DiagnosticCode(
-    public val id: String,
-    public val severity: Severity,
-) {
+    override val id: String,
+    override val severity: Severity,
+) : Code {
     /** The file is not valid YAML. */
     YAML_SYNTAX("QL-CFG-001", Severity.ERROR),
 
@@ -113,11 +125,16 @@ public enum class DiagnosticCode(
 
 /** A problem in a config: [message] and [hint] are in English, a consumer may translate them by [code]. */
 public data class Diagnostic(
-    public val code: DiagnosticCode,
+    public val code: Code,
     public val message: String,
     public val pos: SourcePos,
     public val hint: String? = null,
 ) {
+    init {
+        // The QL- codes belong to the library (docs/SPEC.md §9): a consumer code there would mean two things.
+        require(code is DiagnosticCode || !code.id.startsWith("QL-")) { "${code.id}: QL- codes are the library's" }
+    }
+
     /** The level of [code]. */
     public val severity: Severity
         get() = code.severity

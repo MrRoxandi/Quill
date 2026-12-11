@@ -88,6 +88,7 @@ priority: 10
 | --- | --- | --- | --- |
 | Integer, decimal, string, boolean | — | `3`, `0.5`, `"x"`, `true` | `Int`, `Double`, `String`, `Boolean` |
 | Duration | `t`, `s`, `m`, `h`, `d` + consumer units | `30s`, `20t`, `1h30m` | `QDuration` (ticks and milliseconds) |
+| Milliseconds | `ms`, `t`, `s`, `m`, `h`, `d` | `120ms`, `1.5s`, `1s200ms` | `java.time.Duration` |
 | Rate | number / duration | `6/s`, `4/h` | `Rate` |
 | Ratio | number / consumer unit | `6/4b` | `Ratio` |
 | Range | `from..to` | `0.8s..2.5s`, `3..6` | `QRange<T>` |
@@ -114,6 +115,7 @@ A value type is a `ValueType<T>`: `parse(node, sink): T?` reports a bad entry to
 - **R-VAL-04.** `CronExpr.next(after: ZonedDateTime): ZonedDateTime` is deterministic and takes the daylight saving time transition into account (a skipped hour is the nearest next moment, a repeated one is the first). Supported: `*`, lists `a,b`, ranges `a-b`, step `*/n` and `a-b/n`, names `MON…SUN`, `JAN…DEC`. Day of week: `MON=1…SUN=7`, `0` is Sunday too. If both the day of month and the day of week are restricted, either of them matching is enough (as in crontab). A bad expression is `QL-CFG-024`; an expression that never fires in 9 years (for example, `0 0 31 2 *`) is also `QL-CFG-024`, so `next` on a parsed value does not throw.
 - **R-VAL-05.** `TimeWindow.contains(LocalTime)` includes the start and excludes the end; a window across midnight (`22:00-02:00`) works.
 - **R-VAL-06.** A bad entry of any type is `QL-CFG-021` with the position and an example of the correct entry in the hint.
+- **R-VAL-07.** `millis` is a real-time duration in whole milliseconds, for times shorter than a tick (`15ms`, `120ms`). A part of a millisecond is `QL-CFG-021`, not rounded. It is written back in the longest unit other than `t` that divides it (`1500ms` stays `1500ms`, `2000ms` → `2s`). The tick-based `duration` does not change: `120ms` is not a `duration`.
 
 ## 5. Schemas and validation (R-SCM)
 
@@ -198,6 +200,7 @@ command{cmd="rg remove demo_{drop.id}"} ~2s
 
 - **R-CFG-10.** `ContentCompiler.compile(source): CompileResult(snapshot, diagnostics)`. Compilation is atomic: on any error-level error the consumer keeps the old snapshot; the errors are returned in full.
 - **R-CFG-11.** Errors of one file do not prevent checking the others: all diagnostics are collected in one pass.
+- **R-CFG-16.** A consumer passes its own `checks` to `ContentCompiler`: they get the whole compiled snapshot and the sink once, after the library reported no error, and before the result is returned. An error they report makes the snapshot null, as one of the library's does (R-CFG-10). A consumer reports its own codes through the `Code` interface that `DiagnosticCode` implements; a consumer code must not start with `QL-`.
 - **R-CFG-12.** `config-version` in every top-level file. `ConfigMigration(from, to, transform)` is a chain; before writing, a copy is put into `.backup/<yyyy-MM-dd_HH-mm>/`; comments are preserved (rewriting through nodes with positions, not by serializing the tree anew).
 - **R-CFG-13.** Strings for players are a language file key or a literal. Quill knows nothing about MiniMessage: texts are strings, the formatting is done by the consumer.
 
@@ -238,7 +241,7 @@ command{cmd="rg remove demo_{drop.id}"} ~2s
 | `QL-ACT-014` | error | unknown substitution `{…}` |
 | `QL-ACT-020` | warning | a mechanic threw an exception at execution |
 
-`Diagnostic(severity, code, message, pos, hint)`; `message` and `hint` are in English, the consumer can translate by code. A new code goes into this table in the same PR.
+`Diagnostic(severity, code, message, pos, hint)`; `message` and `hint` are in English, the consumer can translate by code. A new code goes into this table in the same PR. A consumer's own codes (any `Code` whose id does not start with `QL-`) are not in this table.
 
 The library does not format diagnostics: neither ANSI nor MiniMessage. `Diagnostic` is data, the output is the consumer's business.
 

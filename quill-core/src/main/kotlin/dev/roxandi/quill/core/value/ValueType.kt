@@ -68,6 +68,12 @@ public class ValueRegistry {
     /** Durations in ticks, such as `30s`, `20t`, `1h30m` or a unit of the consumer (R-VAL-02). */
     public val duration: ValueType<QDuration> = DurationType(durationUnits)
 
+    /**
+     * Real-time durations in whole milliseconds, such as `120ms` or `1.5s`, for times shorter than a tick (R-VAL-07);
+     * [duration] stays in ticks.
+     */
+    public val millis: ValueType<java.time.Duration> = MillisType()
+
     /** Speeds such as `6/s` (R-VAL-01). */
     public val rate: ValueType<Rate> = RateType(durationUnits)
 
@@ -117,6 +123,7 @@ public class ValueRegistry {
             text,
             boolean,
             duration,
+            millis,
             rate,
             ratio,
             numberRange,

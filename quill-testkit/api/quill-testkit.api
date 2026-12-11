@@ -34,8 +34,13 @@ public final class dev/roxandi/quill/testkit/FakeActionHost : dev/roxandi/quill/
 	public final fun setTargets (Ljava/util/List;)V
 }
 
-public final class dev/roxandi/quill/testkit/FixtureLoader {
+public final class dev/roxandi/quill/testkit/FixtureLoader : dev/roxandi/quill/testkit/Fixtures {
 	public static final field INSTANCE Ldev/roxandi/quill/testkit/FixtureLoader;
+	public final fun at (Ljava/nio/file/Path;)Ldev/roxandi/quill/testkit/Fixtures;
+}
+
+public class dev/roxandi/quill/testkit/Fixtures {
+	public fun <init> (Ljava/nio/file/Path;)V
 	public final fun all ()Ljava/util/Map;
 	public final fun getRoot ()Ljava/nio/file/Path;
 	public final fun text (Ljava/lang/String;)Ljava/lang/String;

@@ -167,3 +167,55 @@ private fun readTicks(
     }
     return if (end > 0 && end == text.length) ticks.fold(BigDecimal.ZERO, BigDecimal::add) else null
 }
+
+// The units of a duration in milliseconds, from the longest: the order in which they are written back.
+private val MILLIS_UNITS =
+    linkedMapOf(
+        "d" to 86_400_000L,
+        "h" to 3_600_000L,
+        "m" to 60_000L,
+        "s" to 1_000L,
+        "t" to MILLIS_PER_TICK,
+        "ms" to 1L,
+    )
+
+private val MAX_MILLIS: BigDecimal = BigDecimal.valueOf(Long.MAX_VALUE)
+
+/**
+ * Reads a real-time duration in whole milliseconds, such as `120ms`, `1.5s` or `1s200ms`: for a time shorter than a
+ * tick, which [DurationType] does not round to. The units are fixed: `ms`, `t`, `s`, `m`, `h`, `d`.
+ */
+internal class MillisType :
+    ScalarValueType<java.time.Duration>(
+        name = "millis",
+        schema = ValueSchema("string", "A duration in milliseconds such as 120ms, 1.5s or 1s200ms."),
+        expected = "a duration in milliseconds",
+        example = "120ms",
+    ) {
+    override fun read(text: String): java.time.Duration? {
+        // A bare zero is the only one allowed without a unit; a part of a millisecond is refused rather than rounded.
+        val millis = if (text == "0") BigDecimal.ZERO else readMillis(text)
+        val whole = millis?.takeIf { it.stripTrailingZeros().scale() <= 0 && it <= MAX_MILLIS }
+        return whole?.let { java.time.Duration.ofMillis(it.toLong()) }
+    }
+
+    override fun write(value: java.time.Duration): String {
+        val millis = value.toMillis()
+        // Ticks are read but not written: 1500ms is clearer than 30t.
+        val unit = MILLIS_UNITS.entries.firstOrNull { it.key != "t" && millis != 0L && millis % it.value == 0L }
+        return if (unit == null) "${millis}ms" else "${millis / unit.value}${unit.key}"
+    }
+}
+
+// One or more `<number><unit>` parts of MILLIS_UNITS that cover the whole text, or null.
+private fun readMillis(text: String): BigDecimal? {
+    var end = 0
+    var millis = BigDecimal.ZERO
+    for (part in DURATION_PART.findAll(text)) {
+        val unit = MILLIS_UNITS[part.groupValues[2]]
+        if (part.range.first != end || unit == null) return null
+        millis += BigDecimal(part.groupValues[1]) * BigDecimal(unit)
+        end = part.range.last + 1
+    }
+    return millis.takeIf { end > 0 && end == text.length }
+}
