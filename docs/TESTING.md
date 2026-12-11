@@ -61,7 +61,9 @@ The threshold can be raised in any PR, lowered only with the maintainer's approv
 
 `checkCoverageConfig` fails if a module from `settings.gradle.kts` has no tests and is not excluded.
 
-## 5. Architecture tests (Konsist)
+## 5. Architecture tests (source scanner)
+
+`quill-architecture-tests` reads the sources with its own regex scanner (`Rules.kt`); no architecture library is used. Most rules see the code with comments and string contents removed; rule 6 (KDoc) and rule 8 (diagnostic codes, which are string literals) read the raw text.
 
 1. `org.bukkit.*`, `io.papermc.*`, `net.kyori.*`, `net.minecraft.*`, `com.mojang.*` appear nowhere.
 2. `quill-core` does not import `quill-expr` and `quill-actions`; `quill-expr` does not import `quill-actions`.
@@ -70,6 +72,7 @@ The threshold can be raised in any PR, lowered only with the maintainer's approv
 5. Public classes have KDoc.
 6. No mutable global `object`s.
 7. Every `QL-…` code mentioned in the code is in `docs/SPEC.md` §9 (the test reads the file). The reverse check — that every code of the table is used in the code — is not automated yet.
+8. No tracked file under `docs/` contains a NUL byte.
 
 ## 6. Benchmarks
 
