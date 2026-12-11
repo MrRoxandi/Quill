@@ -43,8 +43,12 @@ public class ActionRegistry {
     private val targeters = LinkedHashMap<String, TargeterDef>()
     private val events = LinkedHashMap<String, EventDef>()
 
-    /** Adds a mechanic. */
+    /**
+     * Adds a mechanic. The name `delay` is reserved: a `delay{…}` line is the scheduler of R-ACT-08, never a mechanic.
+     * @throws IllegalArgumentException when the name is `delay`, or the name is not valid or already registered.
+     */
     public fun mechanic(definition: MechanicDef) {
+        require(definition.name != "delay") { "\"delay\" is reserved for the delay of an action list" }
         add(mechanics, definition.name, definition)
         definition.targeters.forEach { requireName(it, "targeter") }
     }

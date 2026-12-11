@@ -13,6 +13,9 @@ private const val MAX_OPERATIONS = 512
 // A shorter unknown name followed by `=` is taken for an assignment, not for a typo.
 private const val MIN_TYPO = 3
 
+// The charset of a tag name, as in quill-core's QTag.
+private val TAG_NAME = Regex("[a-z0-9_./:-]+")
+
 private val COMPARISONS =
     mapOf(
         "=" to "==",
@@ -264,7 +267,7 @@ private class Parser(
         left: Term,
         jexl: String,
     ): Term {
-        val right = if (isBareValue(left.type)) textValue(take().text) else additive()
+        val right = if (isBareValue(left.type)) quoted(take().text) else additive()
         val sameType = left.type == right.type && left.type != ExprType.TAG
         if (!sameType && left.type != ExprType.ANY && right.type != ExprType.ANY) {
             wrong("cannot compare ${shorten(left.text)} with ${shorten(right.text)}")
@@ -330,7 +333,7 @@ private class Parser(
             items +=
                 when {
                     next.kind == TokenKind.NUMBER -> number(take().text)
-                    isName() && next.text !in RESERVED -> textValue(take().text)
+                    isName() && next.text !in RESERVED -> quoted(take().text)
                     else -> wrong("a list holds names or numbers, got ${shorten(next.text)}")
                 }
         }
@@ -388,7 +391,7 @@ private class Parser(
             }
 
             TokenKind.STRING -> {
-                textValue(take().text)
+                quoted(take().text)
             }
 
             TokenKind.TAG -> {
@@ -416,16 +419,13 @@ private class Parser(
         return Term(ExprType.NUMBER, value.toString(), "${value.toDouble()}d")
     }
 
-    // Ids of the game are compared without the `minecraft:` namespace.
-    private fun textValue(value: String) = quoted(value.removePrefix("minecraft:"))
-
     // A quote in the text must not close the JEXL literal: that would be an injection of the expression.
     private fun quoted(value: String): Term {
         val escaped = value.replace("\\", "\\\\").replace("'", "\\'")
         return Term(ExprType.TEXT, "'$escaped'")
     }
 
-    private fun tag(name: String) = Term(ExprType.TAG, "tag('$name')", "'#$name'")
+    private fun tag(name: String) = Term(ExprType.TAG, "tag(${quoted(name).text})", quoted("#$name").text)
 
     private fun word(): Term {
         val name = take().text
@@ -496,6 +496,7 @@ private class Parser(
         nested { expect("(") }
         if (!isName() || next.text in RESERVED) wrongArity("tag", 1)
         val name = take().text
+        if (!TAG_NAME.matches(name)) badArgument("tag takes a tag name such as winter or manna:open")
         if (!accept(")")) wrongArity("tag", 1)
         return tag(name)
     }

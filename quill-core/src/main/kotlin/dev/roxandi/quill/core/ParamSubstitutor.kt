@@ -20,6 +20,12 @@ private enum class Kind {
     CHANCE,
     ID,
     TAG,
+    COLOR,
+    TIME,
+    DAY_OF_WEEK,
+    CRON,
+    TIME_WINDOW,
+    DISTRIBUTION,
     LIST,
     MAP,
 
@@ -258,6 +264,22 @@ private fun scalarKinds(
             // A bare word is a valid id too, so only a namespaced one tells an id from a text.
             if (':' in node.value && values.id.parse(node, probe) != null) add(Kind.ID)
             if (values.tag.parse(node, probe) != null) add(Kind.TAG)
+            addAll(writtenKinds(node, values, probe))
         }
     return found.ifEmpty { setOf(Kind.TEXT) }
 }
+
+// The kinds of the types that a text is read as, split from scalarKinds to keep each function simple.
+private fun writtenKinds(
+    node: ScalarNode,
+    values: ValueRegistry,
+    probe: DiagnosticSink,
+): Set<Kind> =
+    buildSet {
+        if (values.color.parse(node, probe) != null) add(Kind.COLOR)
+        if (values.time.parse(node, probe) != null) add(Kind.TIME)
+        if (values.dayOfWeek.parse(node, probe) != null) add(Kind.DAY_OF_WEEK)
+        if (values.cron.parse(node, probe) != null) add(Kind.CRON)
+        if (values.timeWindow.parse(node, probe) != null) add(Kind.TIME_WINDOW)
+        if (values.distribution.parse(node, probe) != null) add(Kind.DISTRIBUTION)
+    }

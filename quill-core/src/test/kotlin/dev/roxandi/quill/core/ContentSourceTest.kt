@@ -4,10 +4,15 @@ import dev.roxandi.quill.testkit.FixtureLoader
 import dev.roxandi.quill.testkit.shouldHaveDiagnostic
 import dev.roxandi.quill.testkit.shouldHaveNoDiagnostics
 import io.kotest.matchers.shouldBe
+import org.junit.jupiter.api.Assumptions.assumeFalse
+import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
+import java.nio.file.FileSystems
+import java.nio.file.Files
 import java.nio.file.Path
+import java.nio.file.attribute.PosixFilePermissions
 import kotlin.io.path.createDirectories
 import kotlin.io.path.writeText
 
@@ -352,6 +357,104 @@ class ContentSourceTest {
 
         source.sink.diagnostics.shouldHaveNoDiagnostics()
         source.files.map { it.id } shouldBe listOf("box")
+    }
+
+    @Test
+    @Tag("R-CFG-12")
+    fun `a migration backup inside a category folder is not content`(
+        @TempDir root: Path,
+    ) {
+        root.file("things/box.yml", "a: 1")
+        // ConfigMigration keeps the old text in .backup/<stamp>/ beside the file it rewrote.
+        root.file("things/.backup/2026-12-11_09-00/box.yml", "a: 0")
+
+        val source = ContentSource(root, THINGS)
+
+        source.sink.diagnostics.shouldHaveNoDiagnostics()
+        source.files.map { it.path } shouldBe listOf("things/box.yml")
+    }
+
+    @Test
+    fun `a folder that cannot be listed is QL-CFG-001 and skipped, the other categories still load`(
+        @TempDir root: Path,
+    ) {
+        // Removing the permissions works on POSIX only, and a user that reads anything (root) cannot be denied.
+        assumeTrue(FileSystems.getDefault().supportedFileAttributeViews().contains("posix"))
+        root.file("things/box.yml", "a: 1")
+        root.file("drops/crate.yml", "a: 1")
+        val locked = root.resolve("things")
+        Files.setPosixFilePermissions(locked, emptySet())
+        try {
+            assumeFalse(Files.isReadable(locked))
+
+            val source = ContentSource(root, listOf(Category("things", "things"), Category("drops", "drops")))
+
+            source.files.map { it.id } shouldBe listOf("crate")
+            source.sink.diagnostics.shouldHaveDiagnostic("QL-CFG-001", file = "things")
+        } finally {
+            Files.setPosixFilePermissions(locked, PosixFilePermissions.fromString("rwxr-xr-x"))
+        }
+    }
+
+    @Test
+    fun `two files of one category with one id — the later is QL-CFG-003 and left out`(
+        @TempDir root: Path,
+    ) {
+        root.file("things/box.yml", "a: 1")
+        root.file("more/box.yml", "a: 2")
+
+        val source = ContentSource(root, listOf(Category("things", "things"), Category("things", "more")))
+
+        source.files.map { it.path } shouldBe listOf("things/box.yml")
+        source.sink.diagnostics.shouldHaveDiagnostic("QL-CFG-003", file = "more/box.yml")
+        source.sink.hasErrors() shouldBe true
+    }
+
+    @Test
+    @Tag("R-CFG-09")
+    fun `files of packs follow the order of the packs, by priority then id`(
+        @TempDir root: Path,
+    ) {
+        root.file("things/box.yml", "a: 1")
+        root.file("packs/a/pack.yml", "id: a\npriority: 10")
+        root.file("packs/a/things/x.yml", "a: 1")
+        root.file("packs/z/pack.yml", "id: z\npriority: 1")
+        root.file("packs/z/things/y.yml", "a: 1")
+
+        val source = ContentSource(root, THINGS)
+
+        source.sink.diagnostics.shouldHaveNoDiagnostics()
+        source.files.map { it.path } shouldBe listOf("things/box.yml", "packs/z/things/y.yml", "packs/a/things/x.yml")
+    }
+
+    @Test
+    fun `a pack id with other characters than letters, digits, underscore, dot or dash is QL-CFG-041`(
+        @TempDir root: Path,
+    ) {
+        root.file("packs/colon/pack.yml", "id: a:b")
+        root.file("packs/upper/pack.yml", "id: Winter")
+        // Without an id the folder name is the id, so an empty pack.yml is checked too.
+        root.file("packs/Big/pack.yml", "")
+        root.file("packs/ok/pack.yml", "id: ok.1-b_2")
+
+        val source = ContentSource(root, THINGS)
+
+        source.plainPacks() shouldBe listOf(PackInfo("ok.1-b_2"))
+        source.sink.diagnostics.shouldHaveDiagnostic("QL-CFG-041", file = "packs/colon/pack.yml")
+        source.sink.diagnostics.shouldHaveDiagnostic("QL-CFG-041", file = "packs/upper/pack.yml")
+        source.sink.diagnostics.shouldHaveDiagnostic("QL-CFG-041", line = 1, column = 1, file = "packs/Big/pack.yml")
+    }
+
+    @Test
+    fun `an id that is not text is QL-CFG-002 and the file is left out`(
+        @TempDir root: Path,
+    ) {
+        root.file("things/list.yml", "id: [list]\na: 1")
+
+        val source = ContentSource(root, THINGS)
+
+        source.files shouldBe emptyList()
+        source.sink.diagnostics.shouldHaveDiagnostic("QL-CFG-002", file = "things/list.yml", line = 1, column = 5)
     }
 
     @Test

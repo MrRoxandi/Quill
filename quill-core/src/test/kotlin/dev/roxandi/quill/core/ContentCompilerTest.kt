@@ -245,6 +245,22 @@ class ContentCompilerTest {
     }
 
     @Test
+    @Tag("R-CFG-09")
+    @Tag("R-CFG-12")
+    fun `a patch in a hidden folder, such as a migration backup, is not applied`(
+        @TempDir root: Path,
+    ) {
+        root.content("packs/one/pack.yml", "id: one")
+        root.content("packs/one/things/frost.yml", "name: frost\nsize: 10")
+        root.content("packs/one/patches/things/.backup/stamp/frost.yml", "size: \"+5\"")
+
+        val result = ContentCompiler(thingsRegistry()).compile(ContentSource(root, THINGS_CATEGORIES))
+
+        result.diagnostics.shouldHaveNoDiagnostics()
+        plain(result.snapshot!!.find("things", "one:frost")!!.tree["size"]) shouldBe "10"
+    }
+
+    @Test
     fun `a patch that is not a map — QL-CFG-021 and the patch is not applied`(
         @TempDir root: Path,
     ) {

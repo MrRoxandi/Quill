@@ -106,6 +106,22 @@ dependencies {
 `quill-actions` brings `quill-core` and `quill-expr`, and `quill-testkit` brings all three, so a plugin
 usually names only the ones it uses directly.
 
+A new release takes a while to reach Maven Central. [JitPack](https://jitpack.io/#MrRoxandi/Quill) has any tag
+(or commit) as soon as it is pushed: the first request builds it, which takes a few minutes. The group differs
+and the version is the tag itself:
+
+```kotlin
+repositories {
+    maven("https://jitpack.io")
+}
+
+dependencies {
+    implementation("com.github.MrRoxandi.Quill:quill-core:v0.2.0")
+}
+```
+
+Do not mix the two groups in one build: they are the same classes under different coordinates.
+
 snakeyaml-engine (`quill-core`) and Apache Commons JEXL 3 (`quill-expr`) are `implementation`
 dependencies, but their classes still end up in a plugin jar that bundles Quill. Relocate both packages
 in your shadow configuration, otherwise the plugin clashes with any other plugin that ships a different

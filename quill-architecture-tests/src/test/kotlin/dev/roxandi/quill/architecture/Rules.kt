@@ -139,10 +139,10 @@ private fun hasKDocBefore(
 }
 
 // Rule 7. An `object` that is reachable from everywhere must not carry state.
-private val TOP_OBJECT = Regex("""(?m)^object\s+\w+""")
+private val TOP_OBJECT = Regex("""(?m)^(?:(?:public|internal|private|data)\s+)*object\s+\w+""")
 private val MUTABLE_MEMBER =
     Regex(
-        """(?m)^ {4}(?:(?:public|private|internal|protected)\s+)*""" +
+        """(?m)(?:^|;)\s*(?:(?:public|private|internal|protected)\s+)*""" +
             """(?:var\s|val\s+\w+\s*:\s*Mutable|val\s+\w+\s*=\s*(?:mutable|arrayListOf|hashMapOf|hashSetOf))""",
     )
 
@@ -151,10 +151,24 @@ internal fun singletonObjectsWithoutState(sources: List<Source>): List<String> =
         TOP_OBJECT
             .findAll(source.code)
             .mapNotNull { match ->
-                val body = bodyOf(source.code, match.range.last + 1)
+                val body = membersOf(bodyOf(source.code, match.range.last + 1))
                 if (MUTABLE_MEMBER.containsMatchIn(body)) "${source.path}: ${match.value.trim()}" else null
             }.toList()
     }
+
+// Only the object's own members count: the `var`s of its functions and lambdas are locals.
+private fun membersOf(body: String): String {
+    val members = StringBuilder()
+    var depth = 0
+    for (char in body) {
+        when (char) {
+            '{' -> depth++
+            '}' -> depth--
+            else -> if (depth == 0) members.append(char)
+        }
+    }
+    return members.toString()
+}
 
 private fun bodyOf(
     code: String,
@@ -180,6 +194,7 @@ private fun closingBrace(
 }
 
 // Rule 8: the code and the diagnostics table of docs/SPEC.md §9 name the same codes.
+// The codes are string literals, so the raw text is scanned, not `Source.code`.
 private val CODE = Regex("""\bQL-[A-Z]+-\d{3}\b""")
 
 internal fun codesMissingFromTheSpecification(
@@ -189,7 +204,7 @@ internal fun codesMissingFromTheSpecification(
     val documented = CODE.findAll(specification).map { it.value }.toSet()
     return sources
         .filter { it.isMain }
-        .flatMap { source -> CODE.findAll(source.code).map { "${source.path}: ${it.value}" }.toList() }
+        .flatMap { source -> CODE.findAll(source.text).map { "${source.path}: ${it.value}" }.toList() }
         .distinct()
         .filterNot { it.substringAfterLast(": ") in documented }
 }

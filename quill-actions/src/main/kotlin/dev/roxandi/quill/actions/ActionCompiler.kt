@@ -8,6 +8,7 @@ import dev.roxandi.quill.core.MapNode
 import dev.roxandi.quill.core.RawNode
 import dev.roxandi.quill.core.ScalarNode
 import dev.roxandi.quill.core.ScalarType
+import dev.roxandi.quill.core.Severity
 import dev.roxandi.quill.core.SourcePos
 import dev.roxandi.quill.core.value.ValueRegistry
 import dev.roxandi.quill.expr.CompiledExpr
@@ -56,7 +57,13 @@ public class ActionCompiler(
             if (value is ScalarNode && value.type == ScalarType.NULL) return@forEach
             val line = Line(entry.key.value, entry.key.pos)
             val header = CallParser(registry, diagnostics, knows(scopeOf(null))).event(line) ?: return@forEach
-            handlers += Handler(header.second, parser(header.first, diagnostics).actions(value))
+            // An event with one bad action does not compile at all (R-ACT-05): its good actions are not kept either.
+            val probe = DiagnosticSink()
+            val actions = parser(header.first, probe).actions(value)
+            diagnostics.report(probe.diagnostics)
+            if (probe.diagnostics.none { it.code.severity == Severity.ERROR }) {
+                handlers += Handler(header.second, actions)
+            }
         }
         return HandlerSet(handlers)
     }

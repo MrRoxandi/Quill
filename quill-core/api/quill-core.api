@@ -184,6 +184,7 @@ public final class dev/roxandi/quill/core/DiagnosticCode : java/lang/Enum {
 	public static final field ACTION_UNKNOWN_WORD Ldev/roxandi/quill/core/DiagnosticCode;
 	public static final field ACTION_VARIABLE Ldev/roxandi/quill/core/DiagnosticCode;
 	public static final field CRON Ldev/roxandi/quill/core/DiagnosticCode;
+	public static final field DUPLICATE_ID Ldev/roxandi/quill/core/DiagnosticCode;
 	public static final field EXPR_ARGUMENT_NOT_ALLOWED Ldev/roxandi/quill/core/DiagnosticCode;
 	public static final field EXPR_ARGUMENT_TYPE Ldev/roxandi/quill/core/DiagnosticCode;
 	public static final field EXPR_EVALUATION Ldev/roxandi/quill/core/DiagnosticCode;

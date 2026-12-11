@@ -180,6 +180,12 @@ class TemplateResolverTest {
                 "[a]" to "[]",
                 "{ a: 1 }" to "{}",
                 "~" to "5",
+                "gold" to "'#ff9f1a'",
+                "'18:00'" to "'06:30'",
+                "SAT" to "MON",
+                "'0 18 * * FRI'" to "'*/5 * * * *'",
+                "'22:00-02:00'" to "'08:00-12:00'",
+                "'normal(1.0, 0.1)'" to "'uniform(2, 5)'",
             )
         accepted.forEach { (default, value) ->
             sink = DiagnosticSink()
@@ -198,6 +204,12 @@ class TemplateResolverTest {
                 "text" to "~",
                 "[a]" to "a",
                 "{ a: 1 }" to "[a]",
+                "gold" to "soon",
+                "'18:00'" to "soon",
+                "SAT" to "soon",
+                "'0 18 * * FRI'" to "soon",
+                "'22:00-02:00'" to "soon",
+                "'normal(1.0, 0.1)'" to "soon",
             )
         wrong.forEach { (default, value) ->
             sink = DiagnosticSink()

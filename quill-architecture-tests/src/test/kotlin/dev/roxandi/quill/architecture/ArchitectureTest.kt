@@ -59,4 +59,46 @@ class ArchitectureTest {
         )
         assertNone(codesMissingFromTheSpecification(sources, specification))
     }
+
+    // Only tracked files: docs/ also holds local working files that git ignores.
+    @Test
+    fun `no tracked document under docs contains a NUL byte`() {
+        val process = ProcessBuilder("git", "ls-files", "-z", "docs").directory(root).start()
+        val tracked =
+            process.inputStream
+                .bufferedReader()
+                .readText()
+                .split('\u0000')
+                .filter { it.isNotEmpty() }
+        assertEquals(0, process.waitFor())
+
+        val damaged = tracked.filter { 0.toByte() in root.resolve(it).readBytes() }
+
+        assertEquals(emptyList<String>(), damaged)
+    }
+
+    // The rules must fail on violations, not only pass on the repository.
+    @Test
+    fun `rules report an unknown code and a mutable public object`() {
+        val source =
+            Source(
+                "quill-core/src/main/kotlin/Fake.kt",
+                """
+                /** Loader. */
+                public object YamlLoader { var counter = 0 }
+                /** Stateless, its local var is not a member. */
+                public object Stateless { fun f() { var local = 1 } }
+                const val CODE = "QL-CFG-999"
+                """.trimIndent(),
+            )
+
+        assertEquals(
+            listOf("quill-core/src/main/kotlin/Fake.kt: public object YamlLoader"),
+            singletonObjectsWithoutState(listOf(source)),
+        )
+        assertEquals(
+            listOf("quill-core/src/main/kotlin/Fake.kt: QL-CFG-999"),
+            codesMissingFromTheSpecification(listOf(source), "`QL-CFG-001`"),
+        )
+    }
 }

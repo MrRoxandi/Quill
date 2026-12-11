@@ -413,6 +413,56 @@ class ConfigMigrationTest {
     }
 
     @Test
+    fun `a cycle of steps — refused at registration`() {
+        // 1 to 3, 3 to 2 and 2 to 1 would loop; the step 3 to 2 is refused by its own check.
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException::class.java) {
+            ConfigMigration(3, 2) { it }
+        }
+    }
+
+    @Test
+    fun `a text with a colon and a space — quoted so that the file reads back`(
+        @TempDir root: Path,
+    ) {
+        val config = file(root, "config-version: 1\nname: box\n")
+        val step = ConfigMigration(1, 2) { tree -> tree.with("name", text("Cargo: hello ", tree.pos)) }
+
+        ConfigMigrator(listOf(step), clock).migrate(config) shouldBe emptyList()
+
+        config.readText() shouldBe "config-version: 2\nname: 'Cargo: hello '\n"
+    }
+
+    @Test
+    fun `a block scalar that ends the map — a new key goes after its lines`(
+        @TempDir root: Path,
+    ) {
+        val config =
+            file(
+                root,
+                """
+                config-version: 1
+                size: 3
+                text: |
+                  first
+                  second
+                """.trimIndent() + "\n",
+            )
+        val step = ConfigMigration(1, 2) { tree -> tree.plus("extra", whole("1", tree.pos)) }
+
+        ConfigMigrator(listOf(step), clock).migrate(config) shouldBe emptyList()
+
+        config.readText() shouldBe
+            """
+            config-version: 2
+            size: 3
+            text: |
+              first
+              second
+            extra: 1
+            """.trimIndent() + "\n"
+    }
+
+    @Test
     fun `a quoted hex colour — replaced without the text of the old value`(
         @TempDir root: Path,
     ) {

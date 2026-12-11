@@ -198,6 +198,7 @@ internal class ActionParser(
 
                 "random" -> {
                     val choices = head as? ListNode ?: return calls.wrong(head.pos, "random is a list of choices")
+                    if (choices.items.isEmpty()) return calls.wrong(head.pos, "random needs at least one choice")
                     choices.items.map { choice(it) ?: return null }
                 }
 
@@ -211,6 +212,11 @@ internal class ActionParser(
                 "repeat" -> {
                     // `repeat: {times: 3, every: 1s}` as R-ACT-03 writes it, or `repeat: 3` with `every:` beside it.
                     val fields = head as? MapNode
+                    fields?.entries?.forEach { (key, entry) ->
+                        if (key != "times" && key != "every") {
+                            return calls.wrong(entry.key.pos, "unknown key \"${shorten(key)}\" of repeat")
+                        }
+                    }
                     val timesNode = fields?.get("times") ?: head
                     val everyNode = fields?.get("every") ?: map["every"]
                     val times = (timesNode as? ScalarNode)?.value?.toIntOrNull()
