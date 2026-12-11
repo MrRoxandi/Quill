@@ -136,13 +136,15 @@ public class ContentCompiler(
         source.packs.forEach { pack ->
             val dir = source.packFolders[pack.id]?.resolve(PATCHES) ?: return@forEach
             if (!dir.isDirectory()) return@forEach
-            Files.walk(dir).use { paths ->
-                paths
-                    .filter { it.isRegularFile() && it.extension.lowercase() in PATCH_EXTENSIONS }
-                    .toList()
-                    .sorted()
-                    .forEach { file -> patchOf(pack, dir, file, sink)?.let(patches::add) }
-            }
+            listOrReport("packs/${dir.parent.name}/$PATCHES", sink) {
+                Files.walk(dir).use { paths ->
+                    paths
+                        .filter { it.isRegularFile() && it.extension.lowercase() in PATCH_EXTENSIONS }
+                        .filter { !dir.relativize(it).hasHiddenSegment() }
+                        .toList()
+                        .sorted()
+                }
+            }.forEach { file -> patchOf(pack, dir, file, sink)?.let(patches::add) }
         }
         return PatchApplier(patches, sink, source.packs.map { it.id }.toSet())
     }

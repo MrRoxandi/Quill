@@ -1,6 +1,7 @@
 package dev.roxandi.quill.core
 
 import java.io.IOException
+import java.io.UncheckedIOException
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.extension
@@ -25,6 +26,33 @@ internal fun readOrReport(
         sink.report(Diagnostic(DiagnosticCode.YAML_SYNTAX, "cannot read the file: ${e.message}", SourcePos(path, 1, 1)))
         null
     }
+
+/**
+ * The entries [read] lists from the folder at [path], or none after reporting QL-CFG-001 at [path] when the folder
+ * cannot be listed (a permission, or a folder deleted during the walk).
+ */
+internal fun <T> listOrReport(
+    path: String,
+    sink: DiagnosticSink,
+    read: () -> List<T>,
+): List<T> {
+    fun report(e: Exception): List<T> {
+        sink.report(
+            Diagnostic(DiagnosticCode.YAML_SYNTAX, "cannot read the folder: ${e.message}", SourcePos(path, 1, 1)),
+        )
+        return emptyList()
+    }
+    return try {
+        read()
+    } catch (e: IOException) {
+        report(e)
+    } catch (e: UncheckedIOException) {
+        report(e)
+    }
+}
+
+/** Whether a segment of this relative path starts with a dot, such as the `.backup` folder of a migration. */
+internal fun Path.hasHiddenSegment(): Boolean = any { it.name.startsWith(".") }
 
 /**
  * A kind of content file: the [dir] folder of the root and of every pack is read into the category [name], and its
@@ -138,12 +166,14 @@ public class ContentSource(
         val dir = root.resolve(packsDir)
         if (!dir.isDirectory()) return emptyList()
         val packs =
-            Files.list(dir).use { paths ->
-                paths
-                    .filter { it.isDirectory() }
-                    .toList()
-                    .sorted()
-                    .mapNotNull(::readPack)
+            listOrReport(packsDir, sink) {
+                Files.list(dir).use { paths ->
+                    paths
+                        .filter { it.isDirectory() }
+                        .toList()
+                        .sorted()
+                        .mapNotNull(::readPack)
+                }
             }
         // Keeps the first pack of every id; a later pack with the same id is not loaded (QL-CFG-041).
         val ids = HashSet<String>()
@@ -207,10 +237,19 @@ public class ContentSource(
     private fun readFiles(): List<ContentFile> {
         val rootFiles = categories.flatMap { category -> readCategory(category, root, null) }
         val packFiles =
-            found
-                .filter { pack -> packs.any { it.id == pack.info.id } }
+            packs
+                .mapNotNull { info -> found.firstOrNull { it.info.id == info.id } }
                 .flatMap { pack -> categories.flatMap { readCategory(it, pack.dir, pack.info.id) } }
-        return rootFiles + packFiles
+        // Two files of one category with one id would resolve differently in every lookup: the later one is skipped.
+        val seen = HashMap<Pair<String, String>, String>()
+        return (rootFiles + packFiles).filter { file ->
+            val earlier = seen.putIfAbsent(file.category to file.id, file.path)
+            if (earlier != null) {
+                val message = "the id ${file.id} of ${file.category} is already used by $earlier"
+                sink.report(Diagnostic(DiagnosticCode.ID_MISMATCH, message, SourcePos(file.path, 1, 1)))
+            }
+            earlier == null
+        }
     }
 
     private fun readCategory(
@@ -221,17 +260,20 @@ public class ContentSource(
         val dir = base.resolve(category.dir)
         if (!dir.isDirectory()) return emptyList()
         val prefix = if (pack == null) "" else "$packsDir/${base.name}/"
-        return Files.walk(dir).use { paths ->
-            paths
-                .filter { it.isRegularFile() && it.extension.lowercase() in YAML_EXTENSIONS }
-                .toList()
-                .sorted()
-                .mapNotNull { file ->
-                    val relative = dir.relativize(file).invariantSeparatorsPathString
-                    val path = prefix + category.dir + "/" + relative
-                    val text = readOrReport(file, path, sink) ?: return@mapNotNull null
-                    readFile(category, pack, text, path, relative.removeSuffix("." + file.extension))
-                }
+        return listOrReport(prefix + category.dir, sink) {
+            Files.walk(dir).use { paths ->
+                paths
+                    .filter { it.isRegularFile() && it.extension.lowercase() in YAML_EXTENSIONS }
+                    .filter { !dir.relativize(it).hasHiddenSegment() }
+                    .toList()
+                    .sorted()
+                    .mapNotNull { file ->
+                        val relative = dir.relativize(file).invariantSeparatorsPathString
+                        val path = prefix + category.dir + "/" + relative
+                        val text = readOrReport(file, path, sink) ?: return@mapNotNull null
+                        readFile(category, pack, text, path, relative.removeSuffix("." + file.extension))
+                    }
+            }
         }
     }
 
@@ -245,8 +287,10 @@ public class ContentSource(
         val result = YamlLoader.load(path, text)
         sink.report(result.diagnostics)
         val id = if (pack == null) local else "$pack:$local"
-        val written = (result.root as? MapNode)?.get("id") as? ScalarNode
-        if (written != null && written.value != local && written.value != id) {
+        val written = (result.root as? MapNode)?.get("id")
+        // An id that is not text, such as a list, matches no path.
+        val writtenText = (written as? ScalarNode)?.value
+        if (written != null && writtenText != local && writtenText != id) {
             sink.report(Diagnostic(DiagnosticCode.ID_MISMATCH, "id must match the file path: $local", written.pos))
             return null
         }
