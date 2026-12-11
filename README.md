@@ -96,10 +96,10 @@ Releases are published to Maven Central, so no extra repository is needed:
 
 ```kotlin
 dependencies {
-    implementation("io.github.mrroxandi.quill:quill-core:0.2.1")    // YAML, sources, value types, schemas
-    implementation("io.github.mrroxandi.quill:quill-expr:0.2.1")    // JEXL expressions
-    implementation("io.github.mrroxandi.quill:quill-actions:0.2.1") // action strings and `on:` blocks
-    testImplementation("io.github.mrroxandi.quill:quill-testkit:0.2.1")
+    implementation("io.github.mrroxandi.quill:quill-core:0.3.0")    // YAML, sources, value types, schemas
+    implementation("io.github.mrroxandi.quill:quill-expr:0.3.0")    // JEXL expressions
+    implementation("io.github.mrroxandi.quill:quill-actions:0.3.0") // action strings and `on:` blocks
+    testImplementation("io.github.mrroxandi.quill:quill-testkit:0.3.0")
 }
 ```
 
@@ -116,7 +116,7 @@ repositories {
 }
 
 dependencies {
-    implementation("com.github.MrRoxandi.Quill:quill-core:v0.2.1")
+    implementation("com.github.MrRoxandi.Quill:quill-core:v0.3.0")
 }
 ```
 
