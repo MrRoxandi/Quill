@@ -16,7 +16,11 @@ public class ActionRuntime(
     /** Receives `QL-ACT-020` of a mechanic that threw. It may be called from any thread the host schedules on. */
     private val warn: (Diagnostic) -> Unit,
 ) {
-    /** Runs the handlers of the event of [ctx] and nothing else (R-ACT-05). */
+    /**
+     * Runs the handlers of the event of [ctx] and nothing else (R-ACT-05). Handlers are selected by event name only, so
+     * every handler of that name runs, whatever its arguments; a consumer that needs to choose one selects it by
+     * `Handler.event.args` and calls [run] with that handler's actions (see [HandlerSet.of]).
+     */
     public fun run(
         plan: HandlerSet,
         ctx: ActionContext,

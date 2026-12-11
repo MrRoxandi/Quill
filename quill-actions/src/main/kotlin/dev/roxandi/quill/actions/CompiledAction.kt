@@ -77,6 +77,13 @@ public class HandlerSet(
     /** Every handler by the event it listens to. */
     public val handlers: List<Handler> = handlers.toList()
 
-    /** The handlers of [event], in the order of the file. */
-    public fun of(event: String): List<Handler> = handlers.filter { it.event.name == event }
+    private val byEvent: Map<String, List<Handler>> = handlers.groupBy { it.event.name }
+
+    /**
+     * The handlers of the event named [event], in the order of the file. Handlers are selected by the event name only:
+     * an `on:` block may hold several handlers of one event with different arguments, such as `tick{every=1s}` and
+     * `tick{every=60s}`, and all of them are returned. A consumer that needs one of them picks it by its
+     * `Handler.event.args` and runs that handler's [Handler.actions] itself; [ActionRuntime.run] runs all of them.
+     */
+    public fun of(event: String): List<Handler> = byEvent[event].orEmpty()
 }

@@ -269,6 +269,33 @@ class ActionFlowTest {
 
     @Test
     @Tag("R-ACT-03")
+    fun `random with no choice — QL-ACT-001, and no fake mechanic runs`() {
+        harness.run("items:\n  - random: []")
+
+        harness.codes shouldBe listOf("QL-ACT-001")
+        harness.host.executed.shouldBeEmpty()
+    }
+
+    @Test
+    @Tag("R-ACT-03")
+    fun `a key of a repeat that is not times or every — QL-ACT-001 at the key`() {
+        val typo =
+            harness.single(
+                """
+                items:
+                  - repeat: {times: 3, evry: 1s}
+                    do:
+                      - say{text=one}
+                """.trimIndent(),
+            )
+
+        typo.shouldBeNull()
+        harness.reports.single().message shouldBe "unknown key \"evry\" of repeat"
+        harness.codes shouldBe listOf("QL-ACT-001")
+    }
+
+    @Test
+    @Tag("R-ACT-03")
     fun `a repeat outside the limit — QL-ACT-001`() {
         harness
             .single(

@@ -244,6 +244,73 @@ class OnBlockTest {
 
     @Test
     @Tag("R-ACT-05")
+    fun `two handlers of one event — both run, and their arguments tell them apart`() {
+        val plan =
+            harness.on(
+                """
+                on:
+                  tick{every=1s}:
+                    - say{text=fast}
+                  tick{every=60s}:
+                    - say{text=slow}
+                """.trimIndent(),
+            )
+
+        plan.of("tick").map { it.event.args["every"] } shouldBe listOf(QDuration(20), QDuration(1200))
+        harness.runtime.run(plan, harness.context(event = "tick"), harness.host)
+        harness.host.executed.map { it.args["text"] } shouldBe listOf("fast", "slow")
+    }
+
+    @Test
+    @Tag("R-ACT-05")
+    fun `handlers of several events — of keeps the order of the file within each event`() {
+        val plan =
+            harness.on(
+                """
+                on:
+                  tick{every=1s}:
+                    - say{text=b}
+                  start:
+                    - say{text=a}
+                  tick{every=60s}:
+                    - say{text=d}
+                  finish:
+                    - say{text=e}
+                """.trimIndent(),
+            )
+
+        plan.of("tick").map {
+            it.actions
+                .single()
+                .mechanic.args["text"]
+        } shouldBe listOf("b", "d")
+        plan.of("start").map {
+            it.actions
+                .single()
+                .mechanic.args["text"]
+        } shouldBe listOf("a")
+    }
+
+    @Test
+    @Tag("R-ACT-05")
+    fun `a handler with one bad action — the whole handler is left out`() {
+        val plan =
+            harness.on(
+                """
+                on:
+                  start:
+                    - say{text=ok}
+                    - bogus{}
+                  finish:
+                    - say{text=ok}
+                """.trimIndent(),
+            )
+
+        plan.handlers.map { it.event.name } shouldBe listOf("finish")
+        plan.of("start").shouldBeEmpty()
+        harness.codes shouldBe listOf("QL-ACT-011")
+    }
+
     fun `an absent list of actions — nothing to compile`() {
         harness.compiler.actions(null, harness.diagnostics).shouldBeEmpty()
         harness.codes shouldBe emptyList()
