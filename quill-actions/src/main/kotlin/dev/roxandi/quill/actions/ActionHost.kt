@@ -1,7 +1,7 @@
 package dev.roxandi.quill.actions
 
-import dev.roxandi.quill.core.value.QDuration
 import dev.roxandi.quill.expr.ExprContext
+import java.time.Duration
 
 /**
  * What one run of a handler knows (R-ACT-06, R-ACT-07): the event that fired and the values its variables have.
@@ -39,9 +39,12 @@ public interface ActionHost {
         ctx: ActionContext,
     )
 
-    /** Runs [task] after [delay]; the host chooses the thread and the clock, and never runs it earlier. */
+    /**
+     * Runs [task] after [delay]; the host chooses the thread and the clock, and never runs it earlier. A delay may be
+     * shorter than a tick, such as `120ms` (R-ACT-02): a host that counts in ticks rounds it up.
+     */
     public fun schedule(
-        delay: QDuration,
+        delay: Duration,
         task: () -> Unit,
     )
 }

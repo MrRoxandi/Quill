@@ -88,6 +88,7 @@ priority: 10
 | --- | --- | --- | --- |
 | Integer, decimal, string, boolean | — | `3`, `0.5`, `"x"`, `true` | `Int`, `Double`, `String`, `Boolean` |
 | Duration | `t`, `s`, `m`, `h`, `d` + consumer units | `30s`, `20t`, `1h30m` | `QDuration` (ticks and milliseconds) |
+| Milliseconds | `ms`, `t`, `s`, `m`, `h`, `d` | `120ms`, `1.5s`, `1s200ms` | `java.time.Duration` |
 | Rate | number / duration | `6/s`, `4/h` | `Rate` |
 | Ratio | number / consumer unit | `6/4b` | `Ratio` |
 | Range | `from..to` | `0.8s..2.5s`, `3..6` | `QRange<T>` |
@@ -114,6 +115,7 @@ A value type is a `ValueType<T>`: `parse(node, sink): T?` reports a bad entry to
 - **R-VAL-04.** `CronExpr.next(after: ZonedDateTime): ZonedDateTime` is deterministic and takes the daylight saving time transition into account (a skipped hour is the nearest next moment, a repeated one is the first). Supported: `*`, lists `a,b`, ranges `a-b`, step `*/n` and `a-b/n`, names `MON…SUN`, `JAN…DEC`. Day of week: `MON=1…SUN=7`, `0` is Sunday too. If both the day of month and the day of week are restricted, either of them matching is enough (as in crontab). A bad expression is `QL-CFG-024`; an expression that never fires in 9 years (for example, `0 0 31 2 *`) is also `QL-CFG-024`, so `next` on a parsed value does not throw.
 - **R-VAL-05.** `TimeWindow.contains(LocalTime)` includes the start and excludes the end; a window across midnight (`22:00-02:00`) works.
 - **R-VAL-06.** A bad entry of any type is `QL-CFG-021` with the position and an example of the correct entry in the hint.
+- **R-VAL-07.** `millis` is a real-time duration in whole milliseconds, for times shorter than a tick (`15ms`, `120ms`). A part of a millisecond is `QL-CFG-021`, not rounded. It is written back in the longest unit other than `t` that divides it (`1500ms` stays `1500ms`, `2000ms` → `2s`). The tick-based `duration` does not change: `120ms` is not a `duration`.
 
 ## 5. Schemas and validation (R-SCM)
 
@@ -135,6 +137,9 @@ schema("drops") {
 - **R-SCM-03.** Consumer modules can extend the schema of a section (`extend("drops") { … }`) before the content is compiled; a repeated key is a registration error.
 - **R-SCM-04.** `JsonSchemaExporter` emits a JSON Schema (draft 2020-12) for every category — for autocompletion in an IDE. A golden test on the schema of the examples. A section takes keys it does not name (no `additionalProperties: false`), since an unknown key is only warning `QL-CFG-020`; a key's default that is a YAML node is written as its value.
 - **R-SCM-05.** A key can be marked `requiresFeature("worldguard")`. If the consumer reported that the feature is unavailable (the plugin is missing) — warning `QL-CFG-030 "X is required"`, the rule with this key is turned off, the rest loads. A rule that is off reports nothing else either: a required key under it is not `QL-CFG-022`.
+- **R-SCM-06.** `registry.define("loot") { … }` registers a named section; `ref("loot")` uses it in any schema, in another definition and in itself (a provider that holds a provider). Validation follows the file, so a recursive definition ends where the file ends. A `ref` to a name that is never defined is a setup error: `compile` and the JSON Schema export throw before reading a file. The JSON Schema writes a definition once under `$defs/section-<name>`.
+- **R-SCM-07.** `exactlyOne("item", "table", "loot")` in a section: after merging and defaults, the section holds exactly one of these keys. None or several is `QL-CFG-025`, at the section or at the second key. The JSON Schema does not express it, because a template may supply the key.
+- **R-SCM-08.** `key("flare", defaults = true) { … }` (or `default = SectionDefaults` on a section type): a file without the key gets the section filled with the defaults of its own keys, recursively. It is allowed only on a section declared in place, and only when none of its required keys lacks a default: both are registration errors.
 
 `handlers(events = …)` is checked here for the shape "event → list of actions"; the words themselves are checked when the consumer compiles `on:` with its `ActionRegistry` (R-ACT-05).
 
@@ -184,7 +189,7 @@ command{cmd="rg remove demo_{drop.id}"} ~2s
 ```
 
 - **R-ACT-01.** The consumer registers mechanics, targeters and events in `ActionRegistry`: `MechanicDef(name, args = schema, targeters = …)`, `TargeterDef(name, args)`, `EventDef(name, args, provides = [variables])`. `args` is the name and the value type of every argument; `targeters` is the set a mechanic accepts, and an empty set accepts every registered one. A name is registered once; a repeated one is an error at registration, not a diagnostic. The name `delay` is reserved for the `delay{…}` line of R-ACT-08 and cannot be registered as a mechanic (`IllegalArgumentException`).
-- **R-ACT-02.** The long form is a map: `- mechanic: sound`, arguments as keys, `target:`, `if:`, `delay:`. The short and the long form are compiled into one `CompiledAction`. A missing argument is not an error: whether an argument is required is the mechanic's own business.
+- **R-ACT-02.** The long form is a map: `- mechanic: sound`, arguments as keys, `target:`, `if:`, `delay:`. The short and the long form are compiled into one `CompiledAction`. A missing argument is not an error: whether an argument is required is the mechanic's own business. A delay (`~2s`, `delay{1s}`, `delay:`) is a `duration` in the consumer's units or, for a time shorter than a tick, a `millis` value (`~120ms`, R-VAL-07); `CompiledAction.delay` and `ActionHost.schedule` take a `java.time.Duration`, and a host that counts in ticks rounds it up.
 - **R-ACT-03.** Flow: `- sequence: [ … ]` (in order, with `delay{…}` inside), `- random: [ … ]` (a list of choices, each `{ weight: 3, do: [ … ] }` or one action of weight 1; an empty list is `QL-ACT-001`), `- chance: 30%` + `do:`, `- repeat: {times, every}` + `do:` (the map takes only `times` and `every`, any other key is `QL-ACT-001`; or `repeat: 3` with `every:` beside it; a turn is unrolled at load, at most a hundred of them; nested repeats multiply, so the actions of one list, with every repeat unrolled, are at most 10 000, and a list past that is `QL-ACT-001` and nothing more of it is built), `- if: …` + `then:` / `else:`. A flow takes `if:` and `delay:` of its own.
 - **R-ACT-04.** Actions are written as **block** lists. An action string inside flow notation (`[ … ]`, `{ … }`) without quotes breaks YAML — the hint in `QL-CFG-001` points to this. An action string that contains "colon + space" (`cmd="say Cargo: {area}"`) is put into single quotes entirely: `- 'command{cmd="say Cargo: {area}"}'`. `${…}` as a value inside a flow map is also quoted: `{ lock: "${lock}" }`.
 - **R-ACT-05.** The `on:` block is a map "event → list of actions". An event with arguments is written `countdown{at=30s}` or `player_enter{r=16}`. An unknown event, mechanic or targeter is `QL-ACT-011` with a hint; a bad argument is `QL-ACT-012`. A handler written `~` is a deleted one (R-CFG-07) and is not compiled at all. An event with one bad action (any error in its list) is left out as a whole, its good actions included. Handlers are selected by the event name only: an `on:` block may hold several handlers of one event with different arguments (`tick{every=1s}` and `tick{every=60s}`). `HandlerSet.of(name)` returns all of them in the order of the file, `ActionRuntime.run(plan, ctx, host)` runs all of them, and a consumer that needs one of them picks it by `Handler.event.args` and runs that handler's `actions` itself. An event written outside an `on:` block (for example the part before ` -> target` of a consumer's `on: sense{r=10} -> alert`) is compiled alone by `ActionCompiler.event(text, at, sink)` into a `CompiledCall` (name, checked arguments, position) with the same diagnostics, and text after the event is `QL-ACT-001`. `ActionCompiler.actions(node, event, sink)` and `ActionCompiler.condition(node, event, sink)` compile an action list and a condition in the scope of that event (R-ACT-06), as its handler in an `on:` block would; an event that is not registered there is an exception, not a diagnostic.
@@ -198,6 +203,7 @@ command{cmd="rg remove demo_{drop.id}"} ~2s
 
 - **R-CFG-10.** `ContentCompiler.compile(source): CompileResult(snapshot, diagnostics)`. Compilation is atomic: on any error-level error the consumer keeps the old snapshot; the errors are returned in full.
 - **R-CFG-11.** Errors of one file do not prevent checking the others: all diagnostics are collected in one pass.
+- **R-CFG-16.** A consumer passes its own `checks` to `ContentCompiler`: they get the whole compiled snapshot and the sink once, after the library reported no error, and before the result is returned. An error they report makes the snapshot null, as one of the library's does (R-CFG-10). A consumer reports its own codes through the `Code` interface that `DiagnosticCode` implements; a consumer code must not start with `QL-`.
 - **R-CFG-12.** `config-version` in every top-level file. `ConfigMigration(from, to, transform)` is a chain; before writing, a copy is put into `.backup/<yyyy-MM-dd_HH-mm>/`; comments are preserved (rewriting through nodes with positions, not by serializing the tree anew).
 - **R-CFG-13.** Strings for players are a language file key or a literal. Quill knows nothing about MiniMessage: texts are strings, the formatting is done by the consumer.
 
@@ -219,6 +225,7 @@ command{cmd="rg remove demo_{drop.id}"} ~2s
 | `QL-CFG-022` | error | required key is missing |
 | `QL-CFG-023` | error | a range whose start is greater than the end |
 | `QL-CFG-024` | error | bad cron expression |
+| `QL-CFG-025` | error | a section holds none or several of the keys of which it takes exactly one (R-SCM-07) |
 | `QL-CFG-030` | warning | a key requires an unavailable feature (the plugin is missing) |
 | `QL-CFG-040` | error | pack not loaded: a requirement of `requires` (a pack or a dependency, or its version) is not satisfied |
 | `QL-CFG-041` | error | `pack.yml` is bad (including a malformed version range), its id has characters outside `a-z`, `0-9`, `_`, `.`, `-`, or its id is already used by an earlier pack: the pack is not loaded |
@@ -238,7 +245,7 @@ command{cmd="rg remove demo_{drop.id}"} ~2s
 | `QL-ACT-014` | error | unknown substitution `{…}` |
 | `QL-ACT-020` | warning | a mechanic threw an exception at execution |
 
-`Diagnostic(severity, code, message, pos, hint)`; `message` and `hint` are in English, the consumer can translate by code. A new code goes into this table in the same PR.
+`Diagnostic(severity, code, message, pos, hint)`; `message` and `hint` are in English, the consumer can translate by code. A new code goes into this table in the same PR. A consumer's own codes (any `Code` whose id does not start with `QL-`) are not in this table.
 
 The library does not format diagnostics: neither ANSI nor MiniMessage. `Diagnostic` is data, the output is the consumer's business.
 

@@ -30,12 +30,17 @@ public final class dev/roxandi/quill/testkit/FakeActionHost : dev/roxandi/quill/
 	public final fun getScheduled ()I
 	public final fun getTargets ()Ljava/util/List;
 	public fun resolve (Ljava/lang/String;Ljava/util/Map;Ldev/roxandi/quill/actions/ActionContext;)Ljava/util/List;
-	public fun schedule-FRFTMi4 (JLkotlin/jvm/functions/Function0;)V
+	public fun schedule (Ljava/time/Duration;Lkotlin/jvm/functions/Function0;)V
 	public final fun setTargets (Ljava/util/List;)V
 }
 
-public final class dev/roxandi/quill/testkit/FixtureLoader {
+public final class dev/roxandi/quill/testkit/FixtureLoader : dev/roxandi/quill/testkit/Fixtures {
 	public static final field INSTANCE Ldev/roxandi/quill/testkit/FixtureLoader;
+	public final fun at (Ljava/nio/file/Path;)Ldev/roxandi/quill/testkit/Fixtures;
+}
+
+public class dev/roxandi/quill/testkit/Fixtures {
+	public fun <init> (Ljava/nio/file/Path;)V
 	public final fun all ()Ljava/util/Map;
 	public final fun getRoot ()Ljava/nio/file/Path;
 	public final fun text (Ljava/lang/String;)Ljava/lang/String;

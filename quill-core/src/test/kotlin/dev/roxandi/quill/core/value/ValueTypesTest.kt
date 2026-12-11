@@ -86,6 +86,29 @@ private fun <T> checkType(
 
 class ValueTypesTest {
     @Test
+    @Tag("R-VAL-07")
+    fun `milliseconds read a time shorter than a tick, a part of a millisecond is QL-CFG-021`() {
+        val millis = ValueRegistry().millis
+        checkType(
+            millis,
+            mapOf(
+                "15ms" to java.time.Duration.ofMillis(15),
+                "120ms" to java.time.Duration.ofMillis(120),
+                "1.5s" to java.time.Duration.ofMillis(1_500),
+                "1s200ms" to java.time.Duration.ofMillis(1_200),
+                "2t" to java.time.Duration.ofMillis(100),
+                "0" to java.time.Duration.ZERO,
+            ),
+            listOf("0.5ms", "120", "1x", "ms", "1.0001s", "-5ms"),
+        )
+        millis.format(java.time.Duration.ofMillis(1_500)) shouldBe "1500ms"
+        millis.format(java.time.Duration.ofMillis(120_000)) shouldBe "2m"
+        millis.format(java.time.Duration.ZERO) shouldBe "0ms"
+        // The tick-based duration does not change.
+        ValueRegistry().duration.outcome("120ms").value shouldBe null
+    }
+
+    @Test
     @Tag("R-VAL-06")
     fun `whole numbers and decimals read their text, a wrong one is QL-CFG-021`() {
         checkType(
@@ -453,7 +476,7 @@ class ValueTypesTest {
         registry["nope"] shouldBe null
         registry.all.keys.first() shouldBe "integer"
         shouldThrow<IllegalArgumentException> { registry.register(type) }.message.orEmpty() shouldContain "hex"
-        registry.all.size shouldBe 20
+        registry.all.size shouldBe 21
     }
 
     @Test

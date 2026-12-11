@@ -6,6 +6,34 @@ All notable changes to Quill are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `quill-core`: `ValueRegistry.millis`, a real-time duration in whole milliseconds (`120ms`, `1.5s`, `1s200ms`) as
+  `java.time.Duration`, for times shorter than a tick; a part of a millisecond is `QL-CFG-021` (R-VAL-07).
+  The tick-based `duration` is unchanged.
+- `quill-core`: the `Code` interface, which `DiagnosticCode` implements: a consumer reports its own codes
+  (not starting with `QL-`) into the same `DiagnosticSink`.
+- `quill-core`: `ContentCompiler(checks = …)` runs the consumer's checks on the whole compiled snapshot before
+  it is returned, when the library found no error; an error there makes the snapshot null (R-CFG-16).
+- `quill-testkit`: `FixtureLoader.at(root)` reads a consumer's own examples folder.
+- `quill-core`: `SchemaRegistry.define(name) { … }` and `ref(name)`: a named section used by several keys and
+  by itself, such as a provider that holds a provider; a `ref` to an undefined name throws in `compile` and in
+  the JSON Schema export (R-SCM-06).
+- `quill-core`: `exactlyOne(keys…)` in a section: exactly one of the keys, otherwise the new `QL-CFG-025`
+  (R-SCM-07).
+- `quill-core`: `key(name, defaults = true) { … }` (or `default = SectionDefaults`) fills an absent section
+  with the defaults of its own keys (R-SCM-08).
+- `quill-actions`: a delay may be shorter than a tick, such as `~120ms` or `delay{15ms}`.
+
+### Changed
+
+- `quill-core`: `Diagnostic.code` is a `Code` instead of a `DiagnosticCode`, and `ContentCompiler` has a fourth
+  constructor parameter. Source compatible for a consumer that does not use an exhaustive `when` over
+  `Diagnostic.code`; binary incompatible, so this goes into 0.3.0.
+- `quill-actions`: `CompiledAction.delay` and `ActionHost.schedule` take a `java.time.Duration` instead of a
+  `QDuration`; a host that schedules in ticks rounds a shorter delay up. `FakeActionHost` follows.
+- `quill-core`: `SectionOf` has a second property `exactlyOne`.
+
 ## [0.2.1] - 2026-12-11
 
 ### Added

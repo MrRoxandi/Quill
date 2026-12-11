@@ -61,6 +61,8 @@ public data class CompileResult(
  *
  * Compilation is atomic (R-CFG-10): the [CompileResult.snapshot] is null as soon as one error was reported, while the
  * diagnostics of every file are still collected (R-CFG-11). A category without a schema is compiled without checks.
+ * The consumer's own [checks], such as references between objects, see the whole content before it is returned, so
+ * their errors keep the snapshot back as the library's do.
  */
 public class ContentCompiler(
     /** The schemas of the categories, with the value types of the consumer. */
@@ -69,9 +71,18 @@ public class ContentCompiler(
     public val constants: Map<String, RawNode> = emptyMap(),
     /** The consumer's own layers of R-CFG-08 that go after the file, such as `worlds/<world>.yml`. */
     public val extraLayers: (category: String, id: String) -> List<MapNode> = { _, _ -> emptyList() },
+    /**
+     * The consumer's checks of the compiled content, run once when the library reported no error, with the codes of
+     * the consumer (see [Code]); an error reported here makes the snapshot null (R-CFG-10).
+     */
+    public val checks: (snapshot: ContentSnapshot, sink: DiagnosticSink) -> Unit = { _, _ -> },
 ) {
-    /** Compiles the files of [source]; the diagnostics of the source itself are part of the result. */
+    /**
+     * Compiles the files of [source]; the diagnostics of the source itself are part of the result.
+     * @throws IllegalStateException when a schema refers to a section that is not defined (R-SCM-06).
+     */
     public fun compile(source: ContentSource): CompileResult {
+        schemas.checkReferences()
         val sink = DiagnosticSink()
         sink.report(source.sink.diagnostics)
         val validator = SchemaValidator(schemas, sink)
@@ -97,7 +108,10 @@ public class ContentCompiler(
             }
         }
         patches.reportUnmatched(source.files.mapTo(HashSet()) { it.category to it.id })
-        val snapshot = ContentSnapshot(objects.toList()).takeUnless { sink.hasErrors() }
+        val candidate = ContentSnapshot(objects.toList())
+        // Run on whole content only: with a file missing, a reference check would report what is not wrong.
+        if (!sink.hasErrors()) checks(candidate, sink)
+        val snapshot = candidate.takeUnless { sink.hasErrors() }
         return CompileResult(snapshot, sink.diagnostics.toList())
     }
 

@@ -2,7 +2,6 @@ package dev.roxandi.quill.testkit
 
 import dev.roxandi.quill.actions.ActionContext
 import dev.roxandi.quill.actions.ActionHost
-import dev.roxandi.quill.core.value.QDuration
 import kotlin.time.Duration
 
 /** One mechanic that [FakeActionHost] ran, with the arguments and the targets it was given. */
@@ -64,10 +63,10 @@ public class FakeActionHost(
     }
 
     override fun schedule(
-        delay: QDuration,
+        delay: java.time.Duration,
         task: () -> Unit,
     ) {
-        pending += (clock.nowMillis + delay.millis) to task
+        pending += (clock.nowMillis + delay.toMillis()) to task
     }
 
     /** Moves [clock] forward by [duration] and runs everything that is due, earliest first. */

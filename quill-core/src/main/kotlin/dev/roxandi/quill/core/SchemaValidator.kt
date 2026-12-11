@@ -46,7 +46,27 @@ public class SchemaValidator(
             if (value != null) entries[name] = MapEntry(entry.key, value)
         }
         defaults(node, type, entries)
+        type.exactlyOne.forEach { keys -> one(node, keys, entries) }
         return MapNode(entries, node.pos) to off
+    }
+
+    /** Of [keys], exactly one is in the section after its defaults (R-SCM-07). */
+    private fun one(
+        node: MapNode,
+        keys: Set<String>,
+        entries: Map<String, MapEntry>,
+    ) {
+        val present = keys.filter { it in entries }
+        if (present.size == 1) return
+        val listed = keys.joinToString { "\"$it\"" }
+        val (message, pos) =
+            if (present.isEmpty()) {
+                "one of $listed is needed" to node.pos
+            } else {
+                "only one of $listed is allowed, got ${present.joinToString { "\"$it\"" }}" to
+                    checkNotNull(entries[present[1]]).key.pos
+            }
+        sink.report(Diagnostic(DiagnosticCode.EXACTLY_ONE, message, pos, "keep exactly one of $listed"))
     }
 
     /** One key of a section; the value of an unknown key stays as it is, and an absent feature takes its key away. */
@@ -82,6 +102,12 @@ public class SchemaValidator(
             if (name in node.entries || !registry.has(field.feature)) return@forEach
             val default = field.default
             when {
+                default == SectionDefaults -> {
+                    // An absent section gets the defaults of its own keys (R-SCM-08).
+                    val section = sectionOf(field.type)
+                    entries[name] = MapEntry(key(name, node.pos), section(MapNode(emptyMap(), node.pos), section).first)
+                }
+
                 default != null -> {
                     // A default fills the tree before the required keys are checked (R-SCM-02).
                     entries[name] = MapEntry(key(name, node.pos), raw(default, node.pos))
@@ -134,9 +160,9 @@ public class SchemaValidator(
                 }
             }
 
-            is SectionOf -> {
+            is SectionOf, is RefOf -> {
                 if (node is MapNode) {
-                    val (checked, off) = section(node, type)
+                    val (checked, off) = section(node, sectionOf(type))
                     checked.takeUnless { off }
                 } else {
                     sink.wrong(node, "a map")
@@ -194,6 +220,14 @@ public class SchemaValidator(
         }
         return node
     }
+
+    /** The section [type] is, or the one it refers to (R-SCM-06). */
+    private fun sectionOf(type: SchemaType): SectionOf =
+        when (type) {
+            is SectionOf -> type
+            is RefOf -> checkNotNull(registry.definition(type.name)) { "the section \"${type.name}\" is not defined" }
+            else -> error("$type is not a section")
+        }
 
     /** The first option that accepts [node] without an error; the only fitting one explains its own mistake. */
     private fun anyOf(
@@ -257,7 +291,7 @@ private fun fits(
         Anything -> true
         is ValueOf, is ChoiceOf -> node is ScalarNode
         is ListOf -> node is ListNode
-        is MapOf, is SectionOf, is HandlersOf -> node is MapNode
+        is MapOf, is SectionOf, is RefOf, is HandlersOf -> node is MapNode
         is AnyOf -> type.options.any { fits(node, it) }
     }
 
@@ -266,6 +300,26 @@ private fun fits(
  * declared (R-SCM-02), so a wrong default fails at registration instead of in every file that leaves the key out.
  */
 internal fun defaultProblem(
+    type: SchemaType,
+    default: Any,
+): String? =
+    if (default == SectionDefaults) {
+        sectionDefaultsProblem(type)
+    } else {
+        valueDefaultProblem(type, default)
+    }
+
+// Not a reference: its section may not be defined yet, and it could fill itself without end.
+private fun sectionDefaultsProblem(type: SchemaType): String? =
+    if (type is SectionOf) {
+        type.fields.entries
+            .firstOrNull { (_, field) -> field.required && field.default == null }
+            ?.let { "the section has the required key \"${it.key}\" without a default" }
+    } else {
+        "SectionDefaults is the default of a section declared in place"
+    }
+
+private fun valueDefaultProblem(
     type: SchemaType,
     default: Any,
 ): String? =

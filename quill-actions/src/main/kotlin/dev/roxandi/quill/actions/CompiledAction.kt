@@ -1,8 +1,8 @@
 package dev.roxandi.quill.actions
 
 import dev.roxandi.quill.core.SourcePos
-import dev.roxandi.quill.core.value.QDuration
 import dev.roxandi.quill.expr.CompiledExpr
+import java.time.Duration
 
 /** One word of an action string with its arguments, already checked against the registry (R-ACT-01). */
 public class CompiledCall(
@@ -39,7 +39,7 @@ public class CompiledAction(
     /** The `?condition` of the action; null means it always runs. */
     public val condition: CompiledExpr<Boolean>?,
     /** The `~delay` of the action, or null when it runs at once. */
-    public val delay: QDuration?,
+    public val delay: Duration?,
     /** Where the action starts. */
     public val pos: SourcePos,
     /** The choices of a flow, in the order of the file. */
@@ -47,14 +47,17 @@ public class CompiledAction(
     /** The `else` of an `if`: it runs when [condition] is false (R-ACT-03). */
     public val otherwise: List<CompiledAction> = emptyList(),
 ) {
-    /** The same action [extra] ticks later; a flow keeps its branches, so a turn of `repeat` moves the whole body. */
+    /**
+     * The same action [extra] milliseconds later; a flow keeps its branches, so a turn of `repeat` moves the whole
+     * body.
+     */
     internal fun later(extra: Long): CompiledAction {
         if (extra == 0L) return this
         return CompiledAction(
             mechanic,
             targeter,
             condition,
-            QDuration((delay?.ticks ?: 0L) + extra),
+            Duration.ofMillis((delay?.toMillis() ?: 0L) + extra),
             pos,
             branches,
             otherwise,

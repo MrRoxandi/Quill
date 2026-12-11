@@ -47,7 +47,7 @@ public class ActionRuntime(
         host: ActionHost,
     ) {
         val delay = action.delay
-        if (delay != null && delay.ticks > 0L) {
+        if (delay != null && !delay.isZero) {
             host.schedule(delay) { perform(action, ctx, host) }
         } else {
             perform(action, ctx, host)

@@ -44,8 +44,8 @@ class FakeActionHostTest {
     @Test
     fun `a delay — it runs when the clock reaches it, earliest first`() {
         val ran = ArrayList<String>()
-        host.schedule(QDuration(2)) { ran += "second" }
-        host.schedule(QDuration(1)) { ran += "first" }
+        host.schedule(java.time.Duration.ofMillis(2 * 50L)) { ran += "second" }
+        host.schedule(java.time.Duration.ofMillis(1 * 50L)) { ran += "first" }
 
         host.scheduled shouldBe 2
         host.advanceTicks(0)
@@ -61,9 +61,9 @@ class FakeActionHostTest {
     @Test
     fun `a delay of a task that schedules another — it runs at its own time`() {
         val ran = ArrayList<String>()
-        host.schedule(QDuration(1)) {
+        host.schedule(java.time.Duration.ofMillis(1 * 50L)) {
             ran += "one"
-            host.schedule(QDuration(1)) { ran += "two" }
+            host.schedule(java.time.Duration.ofMillis(1 * 50L)) { ran += "two" }
         }
 
         host.advanceTicks(1)

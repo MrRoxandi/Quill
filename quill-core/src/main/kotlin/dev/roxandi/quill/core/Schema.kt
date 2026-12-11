@@ -30,10 +30,28 @@ public data class MapOf(
     public val value: SchemaType,
 ) : SchemaType
 
-/** A map of the keys in [fields]. */
+/**
+ * A map of the keys in [fields]. Of every set in [exactlyOne] the map holds exactly one key (R-SCM-07), such as one of
+ * `item`, `table` or `loot`.
+ */
 public data class SectionOf(
     public val fields: Map<String, SchemaField>,
+    public val exactlyOne: List<Set<String>> = emptyList(),
 ) : SchemaType
+
+/**
+ * The section that [SchemaRegistry.define] registered under [name] (R-SCM-06): one section used by several keys, or by
+ * itself, such as a provider that holds another provider.
+ */
+public data class RefOf(
+    public val name: String,
+) : SchemaType
+
+/**
+ * The default of a section key that fills an absent section with the defaults of its own keys (R-SCM-08), so that a
+ * file without `flare:` still gets `flare: { provider: caller }`.
+ */
+public data object SectionDefaults
 
 /**
  * An `on:` block of R-ACT-05: an event and the list of its actions. [events] are the event names the consumer
@@ -82,6 +100,7 @@ public data class SchemaField(
 public class SchemaScope internal constructor(
     private val values: ValueRegistry,
     private val declared: LinkedHashMap<String, SchemaField> = LinkedHashMap(),
+    private val groups: MutableList<Set<String>> = ArrayList(),
 ) {
     /** A key of the section. */
     public fun key(
@@ -94,14 +113,27 @@ public class SchemaScope internal constructor(
         add(name, SchemaField(type, required, default, requiresFeature))
     }
 
-    /** A key whose value is a map of [name] with nested keys. */
+    /**
+     * A key whose value is a map of [name] with nested keys. With [defaults], an absent section is filled with the
+     * defaults of its keys (R-SCM-08).
+     */
     public fun key(
         name: String,
         required: Boolean = false,
         requiresFeature: String? = null,
+        defaults: Boolean = false,
         block: SchemaScope.() -> Unit,
     ) {
-        key(name, section(block), required, requiresFeature = requiresFeature)
+        key(name, section(block), required, SectionDefaults.takeIf { defaults }, requiresFeature)
+    }
+
+    /**
+     * The section holds exactly one of [keys] (R-SCM-07); none or several is `QL-CFG-025`.
+     * @throws IllegalArgumentException when fewer than two keys are given.
+     */
+    public fun exactlyOne(vararg keys: String) {
+        require(keys.toSet().size >= 2) { "exactlyOne needs at least two different keys" }
+        groups += keys.toSet()
     }
 
     /** A key whose value is a map of keys the config author chooses, such as `params`; every value is [value]. */
@@ -114,11 +146,10 @@ public class SchemaScope internal constructor(
     }
 
     /** A nested section, for a value that is used in several keys. */
-    public fun section(block: SchemaScope.() -> Unit): SectionOf {
-        val nested = SchemaScope(values)
-        nested.block()
-        return SectionOf(nested.declared.toMap())
-    }
+    public fun section(block: SchemaScope.() -> Unit): SectionOf = SchemaScope(values).apply(block).build()
+
+    /** The section [SchemaRegistry.define] registers under [name]; it may be defined after this call (R-SCM-06). */
+    public fun ref(name: String): SchemaType = RefOf(name)
 
     /** Text such as `x`. */
     public fun text(): SchemaType = ValueOf(values.text)
@@ -195,8 +226,15 @@ public class SchemaScope internal constructor(
     /** An `on:` block whose actions belong to the consumer's [events] (R-ACT-05). */
     public fun handlers(events: Collection<String> = emptyList()): SchemaType = HandlersOf(events.toSet())
 
-    /** The keys declared so far; the registry of R-SCM-03 reads them after its block ran. */
-    internal fun keys(): Map<String, SchemaField> = declared.toMap()
+    /** The section declared so far; the registry of R-SCM-03 reads it after its block ran. */
+    internal fun build(): SectionOf {
+        groups.flatten().forEach {
+            require(
+                it in declared,
+            ) { "exactlyOne names the key \"$it\", which is not declared" }
+        }
+        return SectionOf(declared.toMap(), groups.toList())
+    }
 
     private fun add(
         name: String,

@@ -229,7 +229,7 @@ class ActionFlowTest {
             )!!
 
         parsed.condition!!.jexl shouldBe "(online > 1)"
-        parsed.delay!!.ticks shouldBe 20
+        parsed.delay!!.toMillis() shouldBe 1_000
         parsed.branches
             .single()
             .actions.size shouldBe 1
