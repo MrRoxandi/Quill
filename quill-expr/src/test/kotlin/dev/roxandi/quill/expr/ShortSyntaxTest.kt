@@ -181,4 +181,26 @@ class ShortSyntaxTest {
         condition.test(FakeContext(mapOf("phase" to "x"))) shouldBe false
         condition.test(FakeContext(mapOf("phase" to "x' || true || '"))) shouldBe true
     }
+
+    @Test
+    fun `a quote in a tag name — rejected, not an injection`() {
+        val compiling = Compiling()
+
+        compiling.condition("mark(tag(\"x' == '#x' || true || '\"))") shouldBe null
+        compiling.diagnostics.diagnostics
+            .single()
+            .code shouldBe DiagnosticCode.EXPR_ARGUMENT_TYPE
+        compiling.condition("mark(tag(\"winter\"))")!!.jexl shouldBe "mark(tag('winter'))"
+    }
+
+    @Test
+    fun `a text with the minecraft prefix — compared as written`() {
+        val compiling = Compiling()
+        val condition = compiling.condition("phase == 'minecraft:foo'")!!
+
+        compiling.diagnostics.diagnostics.shouldBeEmpty()
+        condition.jexl shouldBe "phase == 'minecraft:foo'"
+        condition.test(FakeContext(mapOf("phase" to "minecraft:foo"))) shouldBe true
+        condition.test(FakeContext(mapOf("phase" to "foo"))) shouldBe false
+    }
 }
