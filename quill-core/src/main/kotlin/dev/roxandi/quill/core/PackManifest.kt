@@ -18,6 +18,7 @@ private const val AUTHORS = "authors of a pack must be a list of names"
 private const val REQUIRES = "requires of a pack must be a list of pack ids or a map of requirements"
 private const val PACK_RANGES = "requires.packs must be a map of pack ids to version ranges"
 private const val HINT = "write pack.yml as a mapping with id, priority, version, authors and requires"
+private val PACK_ID = Regex("[a-z0-9_.-]+")
 
 /** A dotted version such as `1.2.0`, compared part by part as numbers; a missing part is 0. */
 internal class Version private constructor(
@@ -109,7 +110,7 @@ internal class PackManifest(
 
 private class BadManifest(
     override val message: String,
-    val node: RawNode,
+    val pos: SourcePos,
 ) : RuntimeException(message)
 
 /** The pack [root] of the `pack.yml` at [path] describes (R-CFG-02); null after `QL-CFG-041` when it is bad. */
@@ -122,7 +123,7 @@ internal fun readManifest(
     try {
         manifestOf(root, folder, path)
     } catch (e: BadManifest) {
-        sink.report(Diagnostic(DiagnosticCode.PACK_INVALID, e.message, e.node.pos, HINT))
+        sink.report(Diagnostic(DiagnosticCode.PACK_INVALID, e.message, e.pos, HINT))
         null
     }
 
@@ -132,9 +133,13 @@ private fun manifestOf(
     path: String,
 ): PackManifest {
     // An empty pack.yml is a pack with the defaults of R-CFG-02.
-    if (root == null) return PackManifest(PackInfo(folder), emptyList(), SourcePos(path, 1, 1))
+    if (root == null) {
+        checkId(folder, SourcePos(path, 1, 1))
+        return PackManifest(PackInfo(folder), emptyList(), SourcePos(path, 1, 1))
+    }
     if (root !is MapNode) bad("pack.yml must be a mapping of id, priority and requires", root)
     val id = root["id"]?.let { text(it, ID) } ?: folder
+    checkId(id, root["id"]?.pos ?: root.pos)
     val priority = root["priority"]?.let { text(it, PRIORITY).toIntOrNull() ?: bad(PRIORITY, it) } ?: 0
     val version = root["version"]?.let { text(it, VERSION_TEXT).takeIf(VERSION::matches) ?: bad(VERSION_TEXT, it) }
     val authors =
@@ -187,4 +192,12 @@ private fun text(
 private fun bad(
     message: String,
     node: RawNode,
-): Nothing = throw BadManifest(message, node)
+): Nothing = throw BadManifest(message, node.pos)
+
+// A pack id is a prefix of file ids (`winter:frost`), so it must not hold the separator or a space.
+private fun checkId(
+    id: String,
+    pos: SourcePos,
+) {
+    if (!PACK_ID.matches(id)) throw BadManifest("the id \"$id\" of a pack must use only a-z, 0-9, _, . and -", pos)
+}
