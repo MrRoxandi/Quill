@@ -77,6 +77,7 @@ public class ContentCompiler(
         val validator = SchemaValidator(schemas, sink)
         val patches = patchesOf(source, sink)
         val resolver = TemplateResolver(templatesOf(source), constants, patches, schemas.values)
+        val rules = source.categories.associate { it.name to it.rules }
         val objects = ArrayList<CompiledObject>()
         source.files.forEach { file ->
             val root = file.root
@@ -91,7 +92,7 @@ public class ContentCompiler(
                 }
 
                 else -> {
-                    compileFile(file, root, resolver, validator, sink)?.let(objects::add)
+                    compileFile(file, root, resolver, validator, rules, sink)?.let(objects::add)
                 }
             }
         }
@@ -101,11 +102,13 @@ public class ContentCompiler(
     }
 
     /** One file, or null when it is abstract (R-CFG-05) or cannot be resolved: [sink] already tells why. */
+    @Suppress("LongParameterList")
     private fun compileFile(
         file: ContentFile,
         root: MapNode,
         resolver: TemplateResolver,
         validator: SchemaValidator,
+        rules: Map<String, MergeRules>,
         sink: DiagnosticSink,
     ): CompiledObject? {
         val resolved = resolver.resolve(file.category, file.id, root, sink)
@@ -113,7 +116,7 @@ public class ContentCompiler(
             null
         } else {
             val layers = resolved.layers + extraLayers(file.category, file.id)
-            val merged = LayerStack.merge(layers, sink)
+            val merged = LayerStack.merge(layers, sink, schemas.values, rules.getValue(file.category))
             CompiledObject(file.category, file.id, file.pack, validator.validate(file.category, merged))
         }
     }

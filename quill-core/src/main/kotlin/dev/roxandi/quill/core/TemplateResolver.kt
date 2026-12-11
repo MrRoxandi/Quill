@@ -48,14 +48,21 @@ public class TemplateResolver(
         // The file is a template of its category too, so a chain that reaches it is a cycle.
         chain.path += id
         chain.parents(id, root)
+        val own = chain.layers.size
         chain.add(id, root)
         val abstract = flag(root["abstract"], sink)
 
         // All parameters first: a template uses the values of its children.
         val substitutor = ParamSubstitutor(constants, values, sink)
-        chain.layers.forEach { layer -> layer["params"]?.let(substitutor::declare) }
+        chain.layers.forEachIndexed { index, layer ->
+            // The file itself when it extends a template, and its patches, are the children whose names may be typos.
+            val child = index > own || (index == own && "extends" in root.entries)
+            layer["params"]?.let { substitutor.declare(it, child) }
+        }
         if (failed(sink, before)) return null
         val layers = chain.layers.map { substitutor.substitute(MapNode(it.entries - HEADER, it.pos)) }
+        // The children of an abstract file may be the ones that use its parameters.
+        if (!abstract) substitutor.warnUnused()
         return Resolved(abstract, layers, substitutor.values()).takeUnless { failed(sink, before) }
     }
 

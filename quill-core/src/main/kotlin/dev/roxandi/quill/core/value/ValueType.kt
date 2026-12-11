@@ -18,7 +18,7 @@ private const val SHOWN_TEXT = 60
 
 /** How a type describes the text of a value to the JSON Schema export (R-SCM-04). */
 public data class ValueSchema(
-    /** The JSON Schema type of the value: `string`, `integer`, `number` or `boolean`. */
+    /** The JSON Schema type of the value: `string`, `integer`, `number`, `boolean` or `array`. */
     public val type: String,
     /** What a value of the type means, in English. */
     public val description: String,
@@ -107,6 +107,9 @@ public class ValueRegistry {
     /** Windows of the day such as `22:00-02:00` (R-VAL-05). */
     public val timeWindow: ValueType<TimeWindow> = TimeWindowValueType
 
+    /** Curves such as `[[0, 1], [0.5, 0.8], [1, 0]]` (R-EXP-09). */
+    public val curve: ValueType<Curve> = CurveValueType
+
     init {
         listOf(
             integer,
@@ -127,6 +130,7 @@ public class ValueRegistry {
             dayOfWeek,
             cron,
             timeWindow,
+            curve,
         ).forEach { register(it) }
     }
 

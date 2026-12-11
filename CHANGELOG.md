@@ -6,6 +6,37 @@ All notable changes to Quill are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `quill-core`: `MergeRules` per `Category` (`Category(name, dir, rules)`): keys whose lists accumulate across
+  templates and layers instead of replacing each other (R-CFG-14), and the path operations `override`, `add` and
+  `remove` with transparent container keys (R-CFG-15). The defaults change nothing.
+- `quill-core`: diagnostic `QL-CFG-015` for a path operation whose path does not exist.
+- `quill-core`: warning `QL-CFG-014` for a parameter that only a descendant (a file with `extends` or a pack
+  patch) declares and that no `${...}` of the chain uses; the hint names the closest parameter (R-CFG-06).
+- `quill-core`: `pack.yml` takes `version` and `authors`, and `requires` may be a map with version ranges for
+  packs (`packs:`) and for dependencies the consumer passes to `ContentSource` as `dependencies`; `PackInfo`
+  exposes `version`, `authors` and the whole `pack.yml` as `root` for keys of the consumer (R-CFG-02, R-CFG-03).
+- `quill-core`: the `curve` value type — a piecewise linear `Curve` of points `[x, y]` — and
+  `Curve.parseNamed` for a map of named curves (R-EXP-09).
+- `quill-expr`: `ExprScope.curves` declares `curve(name, x)` over a set of named curves; an unknown
+  name is `QL-EXP-002` at compile time (R-EXP-09).
+- `quill-actions`: `ActionCompiler.event` compiles one event string outside an `on:` block, and
+  `ActionCompiler.actions(node, event, sink)` and `ActionCompiler.condition(node, event, sink)` compile
+  in the scope of that event (R-ACT-05, R-ACT-06).
+
+### Changed
+
+- `quill-core`: `"*N"` multiplies every quantity, not only numbers: rates, ratios, durations, ranges and
+  percentages, read with the consumer's units; a product that is not a valid value is `QL-CFG-021` (R-CFG-07).
+  `Merger` and `LayerStack.merge` take the `ValueRegistry`, and `ContentCompiler` passes the one of its schemas.
+- `quill-core`: `Category` has a third property `rules`; `Merger` takes an optional `accumulate` set and
+  `LayerStack.merge` optional `rules`. Source calls compile as before; the binary signatures changed.
+- `quill-core`: `QL-CFG-040` is reported once per unmet requirement, at that requirement, instead of once at
+  the `requires` key; the hints of `QL-CFG-040` and `QL-CFG-041` changed.
+- `quill-core`: the constructors of `ContentSource` and `PackInfo` gained parameters with defaults; source
+  compatible, but code compiled against 0.1 must be recompiled.
+
 ## [0.1.1] - 2026-12-10
 
 ### Changed

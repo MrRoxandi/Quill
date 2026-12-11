@@ -3,6 +3,10 @@ public final class dev/roxandi/quill/expr/CompiledExpr {
 	public final fun getJexl ()Ljava/lang/String;
 }
 
+public final class dev/roxandi/quill/expr/CurvesKt {
+	public static final fun curves (Ldev/roxandi/quill/expr/ExprScope;Ljava/util/Map;)V
+}
+
 public final class dev/roxandi/quill/expr/DurationUnit : java/lang/Enum {
 	public static final field MILLIS Ldev/roxandi/quill/expr/DurationUnit;
 	public static final field TICKS Ldev/roxandi/quill/expr/DurationUnit;

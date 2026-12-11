@@ -174,7 +174,11 @@ internal class ExprView(
     fun call(
         index: Int,
         vararg args: Any,
-    ): Any = checked(accesses[index], context.value(accesses[index].key, args.toList()))
+    ): Any {
+        val access = accesses[index]
+        val body = (access as? Access.Call)?.body
+        return checked(access, if (body != null) body(args.toList()) else context.value(access.key, args.toList()))
+    }
 
     fun random(): Double = context.random.nextDouble()
 

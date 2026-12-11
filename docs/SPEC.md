@@ -8,7 +8,7 @@ Principle: Quill gives the **mechanism** (parsing, merging, types, expressions, 
 
 | Module | Package | Main |
 | --- | --- | --- |
-| `quill-core` | `dev.roxandi.quill.core` | `SourcePos`, `RawNode`, `Diagnostic`, `DiagnosticSink`, `YamlLoader`, `ContentSource`, `Category`, `TemplateResolver`, `Merger`, `ValueType<T>`, `ValueRegistry`, value types (§4), `SchemaScope`, `SchemaRegistry`, `JsonSchemaExporter`, `ContentCompiler`, `ContentSnapshot`, `CompileResult`, `ConfigMigration`, `ConfigMigrator`, `Clock`, `RandomSource` |
+| `quill-core` | `dev.roxandi.quill.core` | `SourcePos`, `RawNode`, `Diagnostic`, `DiagnosticSink`, `YamlLoader`, `ContentSource`, `Category`, `MergeRules`, `TemplateResolver`, `Merger`, `ValueType<T>`, `ValueRegistry`, value types (§4), `SchemaScope`, `SchemaRegistry`, `JsonSchemaExporter`, `ContentCompiler`, `ContentSnapshot`, `CompileResult`, `ConfigMigration`, `ConfigMigrator`, `Clock`, `RandomSource` |
 | `quill-expr` | `dev.roxandi.quill.expr` | `ExprEngine`, `ExprScope` (variables and functions with types), `CompiledExpr<T>`, `ShorthandTranslator`, `ExprContext` |
 | `quill-actions` | `dev.roxandi.quill.actions` | `ActionParser`, `MechanicDef`, `TargeterDef`, `EventDef`, `ActionRegistry`, `CompiledAction`, `ActionPlan`, `HandlerSet`, `ActionRuntime`, `ActionHost` |
 | `quill-testkit` | `dev.roxandi.quill.testkit` | `VirtualClock`, `SeededRandom`, `GoldenFile`, `FixtureLoader`, `DiagnosticsAssert`, `FakeActionHost` |
@@ -29,14 +29,27 @@ Consumer (a plugin)
 ## 2. Sources and YAML (R-CFG-01…03)
 
 - **R-CFG-01.** The parser is snakeyaml-engine (YAML 1.2). `on`, `yes`, `no`, `off` are strings, not booleans. Every `RawNode` (`MapNode`, `ListNode`, `ScalarNode`) stores a `SourcePos(file, line, column)`; lines and columns start at 1.
-- **R-CFG-02.** `ContentSource` is a tree of files: the plugin root folder and the pack folders. The consumer registers `Category(name = "drops", dir = "drops")`. The id of a file = the path from the category root without the extension, separator `/`: `drops/templates/sky_crate.yml` → `templates/sky_crate`. The `id:` key inside is optional; a local entry (`frost`) and an entry with a pack prefix (`winter:frost`) are allowed, a mismatch with the path is `QL-CFG-002`. A pack is described by `pack.yml`: `id` (by default — the pack folder name), `priority` (an integer, default 0), `requires` (a list of pack ids). An empty `pack.yml` is a pack with default values; a bad `pack.yml` (not a map, `priority` not an integer, `requires` not a list of strings) is `QL-CFG-041`, the pack is not loaded; so is a pack whose id an earlier pack folder (in name order) already uses, also `QL-CFG-041`.
-- **R-CFG-03.** A pack file gets the pack prefix: `packs/winter/drops/frost.yml` → `winter:frost`. References without a prefix are looked up first in their own pack, then in the root. The `requires` chain is resolved regardless of folder order; a cycle or a missing pack leaves the pack unloaded — `QL-CFG-040` on the `requires` key.
+- **R-CFG-02.** `ContentSource` is a tree of files: the plugin root folder and the pack folders. The consumer registers `Category(name = "drops", dir = "drops")`. The id of a file = the path from the category root without the extension, separator `/`: `drops/templates/sky_crate.yml` → `templates/sky_crate`. The `id:` key inside is optional; a local entry (`frost`) and an entry with a pack prefix (`winter:frost`) are allowed, a mismatch with the path is `QL-CFG-002`. A pack is described by `pack.yml`: `id` (by default — the pack folder name), `priority` (an integer, default 0), `version` (optional, a dotted version such as `1.2.0`), `authors` (optional, a list of strings), `requires` (below). Other keys (for example `assets`) are the consumer's: Quill does not check them, and `PackInfo.root` gives the whole `pack.yml` tree to read them. An empty `pack.yml` is a pack with default values; a bad `pack.yml` (not a map, `priority` not an integer, `version` not a dotted version, `authors` not a list of strings, `requires` of another shape, a malformed version range) is `QL-CFG-041` at the bad value, the pack is not loaded; so is a pack whose id an earlier pack folder (in name order) already uses, also `QL-CFG-041`.
 
-## 3. Templates and merging (R-CFG-04…09)
+```yaml
+id: dragons
+version: 1.2.0
+authors: [Roxandi]
+requires:
+  engine: ">=0.4"                    # a dependency the consumer describes
+  models: "*"
+  packs: { fantasy_base: ">=1.0" }   # packs, with version ranges
+assets: { models: models/ }          # a key of the consumer
+priority: 10
+```
 
-- **R-CFG-04.** `extends: [a, b]` is applied left to right, on matching keys the last one wins; then the file itself. A reference is an id in the same category. A cycle is `QL-CFG-010` with the cycle path; an unknown template is `QL-CFG-012`.
+- **R-CFG-03.** A pack file gets the pack prefix: `packs/winter/drops/frost.yml` → `winter:frost`. References without a prefix are looked up first in their own pack, then in the root. `requires` is either a list of pack ids (any version) or a map: `packs:` maps pack ids to version ranges, and every other key is a dependency of the consumer with its range. The consumer passes its dependencies to `ContentSource` as `dependencies`: a name → its version, or → null when the dependency is present and its version unknown. A range is `*` (anything, even no version) or one or more comparators separated by spaces, all of which must hold: `>=1.0`, `>1`, `<=2`, `<2.0`, `=1.2.0`, `1.2.0` (exact). Versions compare numerically part by part, a missing part is 0 (`1.2` = `1.2.0`); there is no pre-release ordering. Of a dependency version only the leading dotted number counts (`2.1.0-SNAPSHOT` is `2.1.0`); one without it, like a pack without `version`, satisfies only `*`. The `requires` chain is resolved regardless of folder order; a cycle, a missing pack or dependency, or a version out of the range leaves the pack unloaded — `QL-CFG-040` at every requirement that does not hold (the list item or the map key), with the reason.
+
+## 3. Templates and merging (R-CFG-04…09, R-CFG-14, R-CFG-15)
+
+- **R-CFG-04.** `extends: [a, b]` is applied left to right, on matching keys the last one wins (unless the key accumulates, R-CFG-14); then the file itself. A reference is an id in the same category. A cycle is `QL-CFG-010` with the cycle path; an unknown template is `QL-CFG-012`.
 - **R-CFG-05.** `abstract: true` marks a template: it is compiled only as part of its descendants and does not get into the consumer's object lists.
-- **R-CFG-06.** `params:` of a template declare parameters with default values; a descendant sets its own `params` (merge by keys). Substitution `${name}` works in any string value and as a whole node value (`lock: ${lock}` takes the type of the parameter value). An unknown `${…}` is `QL-CFG-011`. The type of a parameter is inferred from the default value; a mismatch is `QL-CFG-021`. Constants `${name}` are also taken from the consumer's constants map (for example, `config.yml → constants`); a template parameter overrides a constant.
+- **R-CFG-06.** `params:` of a template declare parameters with default values; a descendant sets its own `params` (merge by keys). Substitution `${name}` works in any string value and as a whole node value (`lock: ${lock}` takes the type of the parameter value). An unknown `${…}` is `QL-CFG-011`. The type of a parameter is inferred from the default value; a mismatch is `QL-CFG-021`. Constants `${name}` are also taken from the consumer's constants map (for example, `config.yml → constants`); a template parameter overrides a constant. A parameter that only a descendant declares (the compiled file when it has `extends`, or a pack patch of that file) and that no `${…}` of the chain uses is warning `QL-CFG-014` at its name — most likely a misspelled parameter of a template; the hint names the closest declared or used parameter. A parameter that a template of the chain (or a patch of a template) declares is a default and is never this warning, used or not; neither is one of a file without `extends`. An `abstract: true` file gets no such warning, since its descendants may be the ones that use it.
 - **R-CFG-07.** Merging: maps go deep; lists and scalars are replaced. Key suffixes:
 
 | Entry | Result |
@@ -46,11 +59,26 @@ Consumer (a plugin)
 | `list-: [a]` | remove the elements (compared by normalized value) |
 | `map!: {…}` | replace the map entirely |
 | `key: ~` | delete the inherited key |
-| `num: "*1.5"` | multiply the inherited number (`"+5"`, `"-5"` — add, subtract) |
+| `num: "*1.5"` | multiply the inherited quantity |
+| `num: "+5"`, `num: "-5"` | add to, subtract from the inherited number |
 
   A suffix on a key that the parent does not have is warning `QL-CFG-013`, the value is applied as usual.
+
+  `"*N"` multiplies numbers, rates and ratios (the amount only: `4/h` → `6/h`, `6/4b` → `9/4b`), durations, ranges of numbers and of durations (both ends) and percentages (`5%` → `7.5%`). The inherited text is read by the types of `ValueRegistry`, so the consumer's duration and ratio units work, and the product is written in the form of its type (`1h30m` times 1.5 is `135m`); a percentage stays a percentage. A share written as a number (`0.8`) is multiplied as a plain number: the bounds of a chance are checked by the schema of the field. The product is not rounded: a duration that is not a whole number of ticks, a percentage above 100 and a product that does not fit its type are `QL-CFG-021`, as are `"*N"` over a value of another kind (text, id, formula, distribution) and over no inherited value at all (the key is then not set). `"+N"` and `"-N"` change only numbers; anything else above them is `QL-CFG-021`. On `QL-CFG-021` the inherited value stays.
 - **R-CFG-08.** Layers: the consumer passes an ordered list of layers (`defaults` → templates by `extends` → the file → its own extra layers, for example `worlds/<world>.yml`). Quill applies R-CFG-07 to every layer in order.
 - **R-CFG-09.** Pack patches: `packs/<id>/patches/<category>/<file id>.yml` are applied to a file of another pack by R-CFG-07, in the order of pack `priority` (`pack.yml`), on a tie by pack id. The patch target is written as `<category>/<file>.yml` for a file of the root and as `<pack>/<category>/<file>.yml` for a file of a pack; a first part counts as a pack only when that pack is loaded. A patch is applied as a layer right after the file it patches, so a patched template passes the change to its children. A patch whose target matches no file of the content is `QL-CFG-042`, reported at the patch; the content is not replaced.
+- **R-CFG-14.** A category may name keys whose lists accumulate: `Category("behaviors", "behaviors", MergeRules(accumulate = setOf("transitions", "interrupts")))`. Such a key, in a map at any depth (not inside list elements), appends its list to the inherited one in every layer of R-CFG-08 (templates in `extends` order, the file, pack patches, consumer layers), as if it were written `key+:`, and without `QL-CFG-013` when nothing is inherited. `key!:` replaces the list, `key: ~` deletes it (a later layer starts a new list), `key+:` appends as usual and `key-:` removes elements; `key:` and `key+:` in one map apply one after the other. When the value or the inherited value is not a list, R-CFG-07 applies unchanged. By default no key accumulates.
+- **R-CFG-15.** With `MergeRules(pathOps = true)` the top-level keys `override`, `add` and `remove` of a layer change the tree by paths; in other categories they are ordinary keys. A layer is first merged without them by R-CFG-07, then its operations apply to the result in the order `override`, `add`, `remove`, so they see every layer before them and their own layer: a template, the file, a pack patch or a consumer layer. The operation keys never reach the merged tree.
+
+  | Entry | Result |
+  | --- | --- |
+  | `override: { a.b.c: value }` | replace the value at the path; the path must exist, nothing is created |
+  | `add: { a.b: {…} }` | merge the map into the map at the path (R-CFG-07 and R-CFG-14 apply inside it) |
+  | `add: { a.b: […] }` | append the list to the list at the path |
+  | `add: { a.new: value }` | a last key the map does not have is created; every key before it must exist |
+  | `remove: [a.b, a.c.d]` | delete the paths (a single path may be written without the list) |
+
+  A path is keys separated by `.`. A segment names a key of a map; in a list it names the element that is a one-key map with that key (`options: [{ graze: 3 }, { rest: 1 }]`, the segment `graze` goes to `3`) or else the first map element whose `id` is the segment (the segment goes to the element itself). `MergeRules(pathContainers = setOf("regions", "states"))` makes container keys transparent: a segment that a map does not have is looked up in the maps under those keys, in their order, so `activity.idle` finds `regions.activity.states.idle`; `add` creates a new key in the map itself, not in a container. A path that does not exist is `QL-CFG-015` at the path and that operation changes nothing; an operation block of another shape, a path with an empty segment and an `add` whose value and target are not both maps or both lists are `QL-CFG-021`.
 
 ## 4. Value types (R-VAL)
 
@@ -72,14 +100,15 @@ Consumer (a plugin)
 | Time window | `HH:mm-HH:mm`, may cross midnight | `"22:00-02:00"` | `TimeWindow` |
 | Day of week | `MON…SUN` | `SAT` | `DayOfWeek` |
 | Cron | 5 fields: minute, hour, day of month, month, day of week | `"0 18 * * FRI"` | `CronExpr` |
+| Curve | a list of points `[x, y]` (R-EXP-09) | `[[0, 1], [0.5, 0.8], [1, 0]]` | `Curve` |
 | Formula | a string with `=` at the start (§6) | `"=online > 25 ? 10 : 0"` | `CompiledExpr<T>` |
 | Enum | values from the consumer's `enum`, case does not matter | `virtual` | `E` |
 
 A value type is a `ValueType<T>`: `parse(node, sink): T?` reports a bad entry to the `DiagnosticSink`, `format(T)` gives the text from which `parse` returns an equal value (R-VAL-01), and `schema: ValueSchema` describes the text for JSON Schema (R-SCM-04). `ValueRegistry` contains the built-in types and accepts consumer types (`register`); the consumer adds duration units and ratio units (`b` in `6/4b`) through `registerDurationUnit` and `registerRatioUnit`, a taken symbol is an exception at registration (R-VAL-02). `QDuration` stores whole ticks and converts them to milliseconds by `MILLIS_PER_TICK`.
 
-`Distribution` is a hierarchy without a type parameter: `Normal(mean, deviation)` and `Uniform(from, to)` for numbers, `Weighted(weights)` for choosing a label by weight. A color is `#rrggbb`, `#aarrggbb` or one of the 16 MiniMessage names (`black`, `dark_blue` … `white`). Cron and the time window are registered as the built-in types `cron` and `time-window`.
+`Distribution` is a hierarchy without a type parameter: `Normal(mean, deviation)` and `Uniform(from, to)` for numbers, `Weighted(weights)` for choosing a label by weight. A color is `#rrggbb`, `#aarrggbb` or one of the 16 MiniMessage names (`black`, `dark_blue` … `white`). Cron, the time window and the curve are registered as the built-in types `cron`, `time-window` and `curve`; a curve is the one built-in type written as a YAML list, so its schema type is `array` and its `format` is a flow list.
 
-- **R-VAL-01.** Every type satisfies the property `parse(format(x)) == x` (a property test for durations, rates, ranges, chances, colors, windows, cron).
+- **R-VAL-01.** Every type satisfies the property `parse(format(x)) == x` (a property test for durations, rates, ranges, chances, colors, windows, cron, curves).
 - **R-VAL-02.** Duration units are extended by the consumer: `registerDurationUnit("gd", ticks = 24_000)`. A conflict of unit names is a registration error (an exception at startup, not a diagnostic).
 - **R-VAL-03.** A range `a..b` with `a > b` is `QL-CFG-023`. A random value from a range is taken only at the moment of use and only through `RandomSource`.
 - **R-VAL-04.** `CronExpr.next(after: ZonedDateTime): ZonedDateTime` is deterministic and takes the daylight saving time transition into account (a skipped hour is the nearest next moment, a repeated one is the first). Supported: `*`, lists `a,b`, ranges `a-b`, step `*/n` and `a-b/n`, names `MON…SUN`, `JAN…DEC`. Day of week: `MON=1…SUN=7`, `0` is Sunday too. If both the day of month and the day of week are restricted, either of them matching is enough (as in crontab). A bad expression is `QL-CFG-024`; an expression that never fires in 9 years (for example, `0 0 31 2 *`) is also `QL-CFG-024`, so `next` on a parsed value does not throw.
@@ -134,6 +163,11 @@ Conditions and formulas are computed by Apache Commons JEXL 3. On top of it — 
 - **R-EXP-06.** An evaluation error (division by zero, null) does not throw an exception to the caller: a condition is `false`, a formula takes the fallback value the caller passes to `evaluate`; a warning in the `DiagnosticSink` no more than once a minute per expression (`QL-EXP-020`).
 - **R-EXP-07.** `random()` in expressions comes from the context's `RandomSource`.
 - **R-EXP-08.** A list of conditions (`conditions: [a, b]`) is `a && b`; the map `any: [...]` / `all: [...]` / `not: …` holds logical groups. Everything is compiled into one expression. An empty list and an empty `all` are true, an empty `any` is false.
+- **R-EXP-09.** A curve is a piecewise linear function: a list of points `[x, y]`, at least two, each exactly two numbers, x strictly growing (no sorting, a repeated x is refused). Between two points the value is linear, before the first and after the last point it is the value of that point. A bad curve is `QL-CFG-021` at the offending node (the list, or the point) with an example in the hint. `Curve.parseNamed(node, sink)` reads a map "name → points" (a `curves.yml` of the consumer): a name is `[a-z_][a-z0-9_]*`, `config-version` is skipped, a bad name (`QL-CFG-021` at the key) or a bad curve is left out and the rest are kept. `ExprScope.curves(curves)` declares `curve(name, x)`, a number: `name` is one of the curve names, another one is `QL-EXP-002` with a hint at compile time (a name that is a keyword is written quoted, `curve('in', x)`); `x` is a number. The library computes the value itself inside the sandbox, the `ExprContext` is not asked. Merging curves from several sources is the consumer's business.
+
+```yaml
+lay_by_hunger: [[0.0, 1.0], [0.5, 0.8], [1.0, 0.0]]   # curve(lay_by_hunger, need) * 2
+```
 
 ## 7. Action strings and `on:` blocks (R-ACT)
 
@@ -153,7 +187,7 @@ command{cmd="rg remove demo_{drop.id}"} ~2s
 - **R-ACT-02.** The long form is a map: `- mechanic: sound`, arguments as keys, `target:`, `if:`, `delay:`. The short and the long form are compiled into one `CompiledAction`. A missing argument is not an error: whether an argument is required is the mechanic's own business.
 - **R-ACT-03.** Flow: `- sequence: [ … ]` (in order, with `delay{…}` inside), `- random: [ … ]` (a list of choices, each `{ weight: 3, do: [ … ] }` or one action of weight 1), `- chance: 30%` + `do:`, `- repeat: {times, every}` + `do:` (or `repeat: 3` with `every:` beside it; a turn is unrolled at load, at most a hundred of them; nested repeats multiply, so the actions of one list, with every repeat unrolled, are at most 10 000, and a list past that is `QL-ACT-001` and nothing more of it is built), `- if: …` + `then:` / `else:`. A flow takes `if:` and `delay:` of its own.
 - **R-ACT-04.** Actions are written as **block** lists. An action string inside flow notation (`[ … ]`, `{ … }`) without quotes breaks YAML — the hint in `QL-CFG-001` points to this. An action string that contains "colon + space" (`cmd="say Cargo: {area}"`) is put into single quotes entirely: `- 'command{cmd="say Cargo: {area}"}'`. `${…}` as a value inside a flow map is also quoted: `{ lock: "${lock}" }`.
-- **R-ACT-05.** The `on:` block is a map "event → list of actions". An event with arguments is written `countdown{at=30s}` or `player_enter{r=16}`. An unknown event, mechanic or targeter is `QL-ACT-011` with a hint; a bad argument is `QL-ACT-012`. A handler written `~` is a deleted one (R-CFG-07) and is not compiled at all.
+- **R-ACT-05.** The `on:` block is a map "event → list of actions". An event with arguments is written `countdown{at=30s}` or `player_enter{r=16}`. An unknown event, mechanic or targeter is `QL-ACT-011` with a hint; a bad argument is `QL-ACT-012`. A handler written `~` is a deleted one (R-CFG-07) and is not compiled at all. An event written outside an `on:` block (for example the part before ` -> target` of a consumer's `on: sense{r=10} -> alert`) is compiled alone by `ActionCompiler.event(text, at, sink)` into a `CompiledCall` (name, checked arguments, position) with the same diagnostics, and text after the event is `QL-ACT-001`. `ActionCompiler.actions(node, event, sink)` and `ActionCompiler.condition(node, event, sink)` compile an action list and a condition in the scope of that event (R-ACT-06), as its handler in an `on:` block would; an event that is not registered there is an exception, not a diagnostic.
 - **R-ACT-06.** The condition `?…` and the argument values see the variables the event declared (`provides`), plus the consumer's common scope. A reference to a variable the event does not provide is `QL-ACT-013` and not `QL-EXP-001`: inside an action string the event decides the vocabulary.
 - **R-ACT-07.** Substitutions `{name}` in string arguments are scope and event variables; they are resolved at execution time. An unknown substitution is `QL-ACT-014` at compile time. A name is `{` a variable name `}` without spaces; `${…}` is a template parameter of R-CFG-05 and never a substitution. A name the host has no value for at execution stays as written.
 - **R-ACT-08.** Execution: `ActionRuntime.run(plan, ctx, host)` calls `ActionHost.execute(mechanic, args, targets)`, `ActionHost.resolve(targeter, args, ctx)`, `ActionHost.schedule(delay, task)`. Delays and execution threads are the host's concern. An empty targeter result means the action is skipped without an error; an action without a targeter is given an empty target list and applies to the subject of the event, which the host knows itself.
@@ -177,14 +211,16 @@ command{cmd="rg remove demo_{drop.id}"} ~2s
 | `QL-CFG-011` | error | unknown `${param}` |
 | `QL-CFG-012` | error | a template from `extends` is not found |
 | `QL-CFG-013` | warning | a merge suffix on a key that the parent does not have |
+| `QL-CFG-014` | warning | a parameter that only a descendant declares is never used (probably a typo) |
+| `QL-CFG-015` | error | a path operation (`override`, `add`, `remove`) names a path that does not exist |
 | `QL-CFG-020` | warning | unknown key (with a hint) |
 | `QL-CFG-021` | error | wrong type or entry of a value |
 | `QL-CFG-022` | error | required key is missing |
 | `QL-CFG-023` | error | a range whose start is greater than the end |
 | `QL-CFG-024` | error | bad cron expression |
 | `QL-CFG-030` | warning | a key requires an unavailable feature (the plugin is missing) |
-| `QL-CFG-040` | error | pack not loaded: `requires` is not satisfied |
-| `QL-CFG-041` | error | `pack.yml` is bad, or its id is already used by an earlier pack: the pack is not loaded |
+| `QL-CFG-040` | error | pack not loaded: a requirement of `requires` (a pack or a dependency, or its version) is not satisfied |
+| `QL-CFG-041` | error | `pack.yml` is bad (including a malformed version range), or its id is already used by an earlier pack: the pack is not loaded |
 | `QL-CFG-042` | error | pack patch matches no file: its target is not a file of the content, so it was never applied |
 | `QL-CFG-050` | error | config migration failed (the file is not changed) |
 | `QL-EXP-001` | error | unknown function or variable |
