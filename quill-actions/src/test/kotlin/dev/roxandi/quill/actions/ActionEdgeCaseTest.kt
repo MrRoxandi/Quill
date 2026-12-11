@@ -163,7 +163,7 @@ class ActionEdgeCaseTest {
 
         parsed.condition!!.jexl shouldContain "[1, 2]"
         parsed.condition.jexl shouldContain "'a~b'"
-        parsed.delay shouldBe QDuration(20)
+        parsed.delay shouldBe java.time.Duration.ofSeconds(1)
     }
 
     @Test
@@ -353,7 +353,7 @@ class ActionEdgeCaseTest {
         ): Unit = throw error
 
         override fun schedule(
-            delay: QDuration,
+            delay: java.time.Duration,
             task: () -> Unit,
         ) {
             task()

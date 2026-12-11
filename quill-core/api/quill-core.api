@@ -191,6 +191,7 @@ public final class dev/roxandi/quill/core/DiagnosticCode : java/lang/Enum, dev/r
 	public static final field ACTION_VARIABLE Ldev/roxandi/quill/core/DiagnosticCode;
 	public static final field CRON Ldev/roxandi/quill/core/DiagnosticCode;
 	public static final field DUPLICATE_ID Ldev/roxandi/quill/core/DiagnosticCode;
+	public static final field EXACTLY_ONE Ldev/roxandi/quill/core/DiagnosticCode;
 	public static final field EXPR_ARGUMENT_NOT_ALLOWED Ldev/roxandi/quill/core/DiagnosticCode;
 	public static final field EXPR_ARGUMENT_TYPE Ldev/roxandi/quill/core/DiagnosticCode;
 	public static final field EXPR_EVALUATION Ldev/roxandi/quill/core/DiagnosticCode;
@@ -404,6 +405,17 @@ public abstract interface class dev/roxandi/quill/core/RawNode {
 	public abstract fun getPos ()Ldev/roxandi/quill/core/SourcePos;
 }
 
+public final class dev/roxandi/quill/core/RefOf : dev/roxandi/quill/core/SchemaType {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Ldev/roxandi/quill/core/RefOf;
+	public static synthetic fun copy$default (Ldev/roxandi/quill/core/RefOf;Ljava/lang/String;ILjava/lang/Object;)Ldev/roxandi/quill/core/RefOf;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class dev/roxandi/quill/core/Resolved {
 	public fun <init> (ZLjava/util/List;Ljava/util/Map;)V
 	public synthetic fun <init> (ZLjava/util/List;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -468,7 +480,10 @@ public final class dev/roxandi/quill/core/SchemaRegistry {
 	public fun <init> ()V
 	public fun <init> (Ldev/roxandi/quill/core/value/ValueRegistry;Lkotlin/jvm/functions/Function1;)V
 	public synthetic fun <init> (Ldev/roxandi/quill/core/value/ValueRegistry;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun define (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
+	public final fun definition (Ljava/lang/String;)Ldev/roxandi/quill/core/SectionOf;
 	public final fun extend (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
+	public final fun getDefined ()Ljava/util/Set;
 	public final fun getNames ()Ljava/util/Set;
 	public final fun getValues ()Ldev/roxandi/quill/core/value/ValueRegistry;
 	public final fun schema (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
@@ -488,15 +503,16 @@ public final class dev/roxandi/quill/core/SchemaScope {
 	public final fun distribution ()Ldev/roxandi/quill/core/SchemaType;
 	public final fun duration ()Ldev/roxandi/quill/core/SchemaType;
 	public final fun durationRange ()Ldev/roxandi/quill/core/SchemaType;
+	public final fun exactlyOne ([Ljava/lang/String;)V
 	public final fun handlers (Ljava/util/Collection;)Ldev/roxandi/quill/core/SchemaType;
 	public static synthetic fun handlers$default (Ldev/roxandi/quill/core/SchemaScope;Ljava/util/Collection;ILjava/lang/Object;)Ldev/roxandi/quill/core/SchemaType;
 	public final fun id ()Ldev/roxandi/quill/core/SchemaType;
 	public final fun int (Lkotlin/ranges/IntRange;)Ldev/roxandi/quill/core/SchemaType;
 	public static synthetic fun int$default (Ldev/roxandi/quill/core/SchemaScope;Lkotlin/ranges/IntRange;ILjava/lang/Object;)Ldev/roxandi/quill/core/SchemaType;
 	public final fun key (Ljava/lang/String;Ldev/roxandi/quill/core/SchemaType;ZLjava/lang/Object;Ljava/lang/String;)V
-	public final fun key (Ljava/lang/String;ZLjava/lang/String;Lkotlin/jvm/functions/Function1;)V
+	public final fun key (Ljava/lang/String;ZLjava/lang/String;ZLkotlin/jvm/functions/Function1;)V
 	public static synthetic fun key$default (Ldev/roxandi/quill/core/SchemaScope;Ljava/lang/String;Ldev/roxandi/quill/core/SchemaType;ZLjava/lang/Object;Ljava/lang/String;ILjava/lang/Object;)V
-	public static synthetic fun key$default (Ldev/roxandi/quill/core/SchemaScope;Ljava/lang/String;ZLjava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+	public static synthetic fun key$default (Ldev/roxandi/quill/core/SchemaScope;Ljava/lang/String;ZLjava/lang/String;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
 	public final fun list (Ldev/roxandi/quill/core/SchemaType;)Ldev/roxandi/quill/core/SchemaType;
 	public final fun map (Ldev/roxandi/quill/core/SchemaType;)Ldev/roxandi/quill/core/SchemaType;
 	public final fun numberRange ()Ldev/roxandi/quill/core/SchemaType;
@@ -504,6 +520,7 @@ public final class dev/roxandi/quill/core/SchemaScope {
 	public static synthetic fun open$default (Ldev/roxandi/quill/core/SchemaScope;Ljava/lang/String;Ldev/roxandi/quill/core/SchemaType;Ljava/lang/String;ILjava/lang/Object;)V
 	public final fun rate ()Ldev/roxandi/quill/core/SchemaType;
 	public final fun ratio ()Ldev/roxandi/quill/core/SchemaType;
+	public final fun ref (Ljava/lang/String;)Ldev/roxandi/quill/core/SchemaType;
 	public final fun section (Lkotlin/jvm/functions/Function1;)Ldev/roxandi/quill/core/SectionOf;
 	public final fun tag ()Ldev/roxandi/quill/core/SchemaType;
 	public final fun text ()Ldev/roxandi/quill/core/SchemaType;
@@ -520,12 +537,22 @@ public final class dev/roxandi/quill/core/SchemaValidator {
 	public final fun validate (Ljava/lang/String;Ldev/roxandi/quill/core/MapNode;)Ldev/roxandi/quill/core/MapNode;
 }
 
-public final class dev/roxandi/quill/core/SectionOf : dev/roxandi/quill/core/SchemaType {
-	public fun <init> (Ljava/util/Map;)V
-	public final fun component1 ()Ljava/util/Map;
-	public final fun copy (Ljava/util/Map;)Ldev/roxandi/quill/core/SectionOf;
-	public static synthetic fun copy$default (Ldev/roxandi/quill/core/SectionOf;Ljava/util/Map;ILjava/lang/Object;)Ldev/roxandi/quill/core/SectionOf;
+public final class dev/roxandi/quill/core/SectionDefaults {
+	public static final field INSTANCE Ldev/roxandi/quill/core/SectionDefaults;
 	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/roxandi/quill/core/SectionOf : dev/roxandi/quill/core/SchemaType {
+	public fun <init> (Ljava/util/Map;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/util/Map;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/Map;
+	public final fun component2 ()Ljava/util/List;
+	public final fun copy (Ljava/util/Map;Ljava/util/List;)Ldev/roxandi/quill/core/SectionOf;
+	public static synthetic fun copy$default (Ldev/roxandi/quill/core/SectionOf;Ljava/util/Map;Ljava/util/List;ILjava/lang/Object;)Ldev/roxandi/quill/core/SectionOf;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getExactlyOne ()Ljava/util/List;
 	public final fun getFields ()Ljava/util/Map;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;

@@ -77,8 +77,12 @@ public class ContentCompiler(
      */
     public val checks: (snapshot: ContentSnapshot, sink: DiagnosticSink) -> Unit = { _, _ -> },
 ) {
-    /** Compiles the files of [source]; the diagnostics of the source itself are part of the result. */
+    /**
+     * Compiles the files of [source]; the diagnostics of the source itself are part of the result.
+     * @throws IllegalStateException when a schema refers to a section that is not defined (R-SCM-06).
+     */
     public fun compile(source: ContentSource): CompileResult {
+        schemas.checkReferences()
         val sink = DiagnosticSink()
         sink.report(source.sink.diagnostics)
         val validator = SchemaValidator(schemas, sink)

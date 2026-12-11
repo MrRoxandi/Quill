@@ -1,6 +1,7 @@
 package dev.roxandi.quill.actions
 
 import dev.roxandi.quill.core.DiagnosticCode
+import dev.roxandi.quill.core.DiagnosticSink
 import dev.roxandi.quill.core.ListNode
 import dev.roxandi.quill.core.MapNode
 import dev.roxandi.quill.core.RawNode
@@ -8,9 +9,9 @@ import dev.roxandi.quill.core.ScalarNode
 import dev.roxandi.quill.core.ScalarType
 import dev.roxandi.quill.core.SourcePos
 import dev.roxandi.quill.core.value.Chance
-import dev.roxandi.quill.core.value.QDuration
 import dev.roxandi.quill.core.value.ValueRegistry
 import dev.roxandi.quill.expr.CompiledExpr
+import java.time.Duration
 
 // The keys each flow takes; anything else in its map is a typo, not an argument.
 private val KEYS =
@@ -54,7 +55,7 @@ internal class ActionParser(
             } else {
                 val text = delay.groupValues[1]
                 val parsed = duration(ScalarNode(text, typeOf(text), item.pos), DiagnosticCode.ACTION_SYNTAX)
-                offset += parsed?.ticks ?: 0L
+                offset += parsed?.toMillis() ?: 0L
                 null
             }
         }
@@ -115,7 +116,7 @@ internal class ActionParser(
             guard = condition(ScalarNode(text, ScalarType.STRING, line.at(from))) ?: return null
             at = line.skipSpaces(to)
         }
-        var delay: QDuration? = null
+        var delay: Duration? = null
         if (at < line.text.length && line.text[at] == '~') {
             val from = line.skipSpaces(at + 1)
             val text = line.text.substring(from)
@@ -227,7 +228,7 @@ internal class ActionParser(
                         everyNode
                             ?.let {
                                 duration(it, DiagnosticCode.ACTION_ARGUMENT) ?: return null
-                            }?.ticks ?: 0L
+                            }?.toMillis() ?: 0L
                     val before = produced
                     val turns = body(map, "do") ?: return null
                     // The body is counted already; each further turn adds as much again. Checked before unrolling.
@@ -246,7 +247,14 @@ internal class ActionParser(
     private fun duration(
         node: RawNode,
         code: DiagnosticCode,
-    ): QDuration? = calls.value(node, values.duration, code) as QDuration?
+    ): Duration? {
+        // A duration of the consumer's units first, in ticks; a time shorter than a tick in milliseconds (R-ACT-02).
+        val ticks = values.duration.parse(node, DiagnosticSink())?.let { Duration.ofMillis(it.millis) }
+        val millis = ticks ?: values.millis.parse(node, DiagnosticSink())
+        // Neither: reported as a duration, the word an author knows.
+        if (millis == null) calls.value(node, values.duration, code)
+        return millis
+    }
 
     private fun body(
         map: MapNode,

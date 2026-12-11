@@ -12,6 +12,9 @@ private const val INHERITED_PATTERN = """^([*+-]\d+(\.\d+)?|.*\$\{.*)$"""
 
 private const val INHERITED = "inherited"
 
+// The prefix of a defined section in `$defs`, so that a section named "inherited" does not take its place.
+private const val SECTION = "section-"
+
 // A number or a boolean as JSON writes it.
 private val JSON_LITERAL = Regex("""-?(0|[1-9]\d*)(\.\d+)?([eE][+-]?\d+)?|true|false""")
 
@@ -26,10 +29,16 @@ public class JsonSchemaExporter(
     /** The JSON Schema of [category], or null when the category has no schema. */
     public fun export(category: String): String? {
         val section = registry.section(category) ?: return null
+        registry.checkReferences()
         val document =
             linkedMapOf<String, Any>(
                 "\$schema" to DRAFT,
-                "\$defs" to mapOf(INHERITED to inheritedDefinition()),
+                "\$defs" to
+                    mapOf(INHERITED to inheritedDefinition()) +
+                    registry.defined.associate {
+                        SECTION + it to
+                            sectionShape(checkNotNull(registry.definition(it)), false)
+                    },
             )
         document += sectionShape(section, top = true)
         return json(document, "") + "\n"
@@ -75,6 +84,10 @@ public class JsonSchemaExporter(
                 sectionShape(type, top = false)
             }
 
+            is RefOf -> {
+                mapOf("\$ref" to "#/\$defs/$SECTION${type.name}")
+            }
+
             is HandlersOf -> {
                 handlers(type)
             }
@@ -93,7 +106,11 @@ public class JsonSchemaExporter(
         type.fields.forEach { (name, field) ->
             val shape = LinkedHashMap(inheritable(field.type))
             field.feature?.let { shape["description"] = "Needs $it." }
-            field.default?.let { shape["default"] = (it as? RawNode)?.let(::plain) ?: it }
+            // SectionDefaults is a rule of the compiler, not a value an editor can show.
+            field.default?.takeUnless { it == SectionDefaults }?.let {
+                shape["default"] =
+                    (it as? RawNode)?.let(::plain) ?: it
+            }
             properties[name] = shape
         }
         // No additionalProperties: an unknown key is a warning of the compiler (QL-CFG-020), not an error.

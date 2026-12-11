@@ -30,7 +30,7 @@ public final class dev/roxandi/quill/testkit/FakeActionHost : dev/roxandi/quill/
 	public final fun getScheduled ()I
 	public final fun getTargets ()Ljava/util/List;
 	public fun resolve (Ljava/lang/String;Ljava/util/Map;Ldev/roxandi/quill/actions/ActionContext;)Ljava/util/List;
-	public fun schedule-FRFTMi4 (JLkotlin/jvm/functions/Function0;)V
+	public fun schedule (Ljava/time/Duration;Lkotlin/jvm/functions/Function0;)V
 	public final fun setTargets (Ljava/util/List;)V
 }
 

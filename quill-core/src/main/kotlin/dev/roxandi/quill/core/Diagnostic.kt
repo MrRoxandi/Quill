@@ -74,6 +74,9 @@ public enum class DiagnosticCode(
     /** A cron expression is not valid. */
     CRON("QL-CFG-024", Severity.ERROR),
 
+    /** A section holds none or several of the keys of which it takes exactly one. */
+    EXACTLY_ONE("QL-CFG-025", Severity.ERROR),
+
     /** A key needs a feature that the consumer does not have. */
     FEATURE_UNAVAILABLE("QL-CFG-030", Severity.WARNING),
 

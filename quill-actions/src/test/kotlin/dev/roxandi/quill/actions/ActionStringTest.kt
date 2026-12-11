@@ -15,6 +15,19 @@ class ActionStringTest {
 
     @Test
     @Tag("R-ACT-02")
+    fun `a delay shorter than a tick — kept in milliseconds, added to a delay line before it`() {
+        harness.one("sound{s=entity.generic.explode} ~120ms")!!.delay shouldBe java.time.Duration.ofMillis(120)
+        harness.single(items("mechanic: say", "    text: one", "    delay: 15ms"))!!.delay shouldBe
+            java.time.Duration.ofMillis(15)
+
+        val list = harness.list(items("delay{1s}", "  - sound{s=entity.generic.explode} ~120ms"))
+
+        list.single().delay shouldBe java.time.Duration.ofMillis(1_120)
+        harness.diagnostics.diagnostics.shouldBeEmpty()
+    }
+
+    @Test
+    @Tag("R-ACT-02")
     fun `a line — every part is compiled`() {
         val parsed = harness.one("sound{s=entity.generic.explode, volume=2} @here{r=4} ?online > 1 ~2s")
 
@@ -23,7 +36,7 @@ class ActionStringTest {
         parsed.targeter!!.name shouldBe "here"
         parsed.targeter.args shouldBe mapOf("r" to 4.0)
         parsed.condition!!.jexl shouldBe "(online > 1)"
-        parsed.delay shouldBe QDuration(40)
+        parsed.delay shouldBe java.time.Duration.ofSeconds(2)
         parsed.branches.shouldBeEmpty()
         parsed.otherwise.shouldBeEmpty()
         harness.codes shouldBe emptyList()

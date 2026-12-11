@@ -23,7 +23,7 @@ public final class dev/roxandi/quill/actions/ActionContext {
 public abstract interface class dev/roxandi/quill/actions/ActionHost {
 	public abstract fun execute (Ljava/lang/String;Ljava/util/Map;Ljava/util/List;Ldev/roxandi/quill/actions/ActionContext;)V
 	public abstract fun resolve (Ljava/lang/String;Ljava/util/Map;Ldev/roxandi/quill/actions/ActionContext;)Ljava/util/List;
-	public abstract fun schedule-FRFTMi4 (JLkotlin/jvm/functions/Function0;)V
+	public abstract fun schedule (Ljava/time/Duration;Lkotlin/jvm/functions/Function0;)V
 }
 
 public final class dev/roxandi/quill/actions/ActionRegistry {
@@ -40,11 +40,11 @@ public final class dev/roxandi/quill/actions/ActionRuntime {
 }
 
 public final class dev/roxandi/quill/actions/CompiledAction {
-	public synthetic fun <init> (Ldev/roxandi/quill/actions/CompiledCall;Ldev/roxandi/quill/actions/CompiledCall;Ldev/roxandi/quill/expr/CompiledExpr;Ldev/roxandi/quill/core/value/QDuration;Ldev/roxandi/quill/core/SourcePos;Ljava/util/List;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (Ldev/roxandi/quill/actions/CompiledCall;Ldev/roxandi/quill/actions/CompiledCall;Ldev/roxandi/quill/expr/CompiledExpr;Ldev/roxandi/quill/core/value/QDuration;Ldev/roxandi/quill/core/SourcePos;Ljava/util/List;Ljava/util/List;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ldev/roxandi/quill/actions/CompiledCall;Ldev/roxandi/quill/actions/CompiledCall;Ldev/roxandi/quill/expr/CompiledExpr;Ljava/time/Duration;Ldev/roxandi/quill/core/SourcePos;Ljava/util/List;Ljava/util/List;)V
+	public synthetic fun <init> (Ldev/roxandi/quill/actions/CompiledCall;Ldev/roxandi/quill/actions/CompiledCall;Ldev/roxandi/quill/expr/CompiledExpr;Ljava/time/Duration;Ldev/roxandi/quill/core/SourcePos;Ljava/util/List;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getBranches ()Ljava/util/List;
 	public final fun getCondition ()Ldev/roxandi/quill/expr/CompiledExpr;
-	public final fun getDelay--Q6lUPw ()Ldev/roxandi/quill/core/value/QDuration;
+	public final fun getDelay ()Ljava/time/Duration;
 	public final fun getMechanic ()Ldev/roxandi/quill/actions/CompiledCall;
 	public final fun getOtherwise ()Ljava/util/List;
 	public final fun getPos ()Ldev/roxandi/quill/core/SourcePos;
