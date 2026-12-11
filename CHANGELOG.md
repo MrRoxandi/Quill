@@ -6,6 +6,8 @@ All notable changes to Quill are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-11
+
 ### Added
 
 - `quill-core`: `MergeRules` per `Category` (`Category(name, dir, rules)`): keys whose lists accumulate across
@@ -88,6 +90,7 @@ All notable changes to Quill are documented here. The format follows
 - Registration checks: a schema default its type does not accept, and two config migrations from
   the same version, are refused.
 
-[Unreleased]: https://github.com/MrRoxandi/Quill/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/MrRoxandi/Quill/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/MrRoxandi/Quill/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/MrRoxandi/Quill/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/MrRoxandi/Quill/releases/tag/v0.1.0
