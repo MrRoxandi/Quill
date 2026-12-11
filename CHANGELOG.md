@@ -6,6 +6,8 @@ All notable changes to Quill are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-11
+
 ### Added
 
 - Releases and commits are also available from JitPack as `com.github.MrRoxandi.Quill:<module>:<tag>`
@@ -121,7 +123,8 @@ All notable changes to Quill are documented here. The format follows
 - Registration checks: a schema default its type does not accept, and two config migrations from
   the same version, are refused.
 
-[Unreleased]: https://github.com/MrRoxandi/Quill/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/MrRoxandi/Quill/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/MrRoxandi/Quill/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/MrRoxandi/Quill/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/MrRoxandi/Quill/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/MrRoxandi/Quill/releases/tag/v0.1.0
