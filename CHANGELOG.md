@@ -6,6 +6,11 @@ All notable changes to Quill are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Releases and commits are also available from JitPack as `com.github.MrRoxandi.Quill:<module>:<tag>`
+  (`jitpack.yml`); Maven Central coordinates are unchanged.
+
 ### Fixed
 
 - `quill-core`: folders and files whose name starts with a dot, such as the `.backup/` of a migration, are no

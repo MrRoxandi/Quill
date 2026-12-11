@@ -1,0 +1,5 @@
+# JitPack: builds a tag or commit on first request; see the README for the coordinates.
+jdk:
+  - openjdk21
+install:
+  - ./gradlew publishToMavenLocal -x test --no-configuration-cache
