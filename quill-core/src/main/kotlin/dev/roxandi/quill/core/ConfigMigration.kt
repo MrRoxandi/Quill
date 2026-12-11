@@ -251,7 +251,7 @@ private class TextEditor(
     }
 
     private fun remove(entry: MapEntry) {
-        edit(entry.key.pos.line - 1, lastLine(entry.value), emptyList())
+        edit(entry.key.pos.line - 1, lastLine(entry.value, lines), emptyList())
     }
 
     /** Adds one edit, keeping the order it was made in: two edits at one line must not swap. */
@@ -273,7 +273,7 @@ private class TextEditor(
             into.entries.values
                 .firstOrNull()
                 ?.let { it.key.pos.column - 1 } ?: (parentIndent + 2)
-        val at = lastLine(into)
+        val at = lastLine(into, lines)
         edit(at, at, renderEntry(entry, indent))
     }
 
@@ -305,7 +305,7 @@ private class TextEditor(
             } else {
                 listOf(head) + block(value, pad + 2)
             }
-        edit(at, lastLine(old), replacement)
+        edit(at, lastLine(old, lines), replacement)
     }
 
     private fun apply() {
@@ -325,19 +325,34 @@ private class TextEditor(
     private fun charAt(pos: SourcePos): Char? = lines.getOrNull(pos.line - 1)?.getOrNull(pos.column - 1)
 }
 
-private fun lastLine(node: RawNode): Int =
+private fun lastLine(
+    node: RawNode,
+    lines: List<String>,
+): Int =
     when (node) {
         is ScalarNode -> {
-            node.pos.line
+            // A block scalar (`key: |`) goes on under its header, as long as the lines are indented past the key.
+            val header = lines.getOrNull(node.pos.line - 1).orEmpty()
+            val isBlock = header.getOrNull(node.pos.column - 1).let { it == '|' || it == '>' }
+            val indent = header.takeWhile { it == ' ' }.length
+            var last = node.pos.line
+            if (isBlock) {
+                for (number in node.pos.line + 1..lines.size) {
+                    val line = lines[number - 1]
+                    if (line.isNotBlank() && line.takeWhile { it == ' ' }.length <= indent) break
+                    if (line.isNotBlank()) last = number
+                }
+            }
+            last
         }
 
         is ListNode -> {
-            node.items.maxOfOrNull(::lastLine)?.coerceAtLeast(node.pos.line) ?: node.pos.line
+            node.items.maxOfOrNull { lastLine(it, lines) }?.coerceAtLeast(node.pos.line) ?: node.pos.line
         }
 
         is MapNode -> {
             node.entries.values
-                .maxOfOrNull { maxOf(it.key.pos.line, lastLine(it.value)) }
+                .maxOfOrNull { maxOf(it.key.pos.line, lastLine(it.value, lines)) }
                 ?.coerceAtLeast(node.pos.line) ?: node.pos.line
         }
     }
@@ -403,5 +418,11 @@ private fun scalar(node: ScalarNode): String =
         ScalarType.STRING -> if (plain(node.value)) node.value else "'" + node.value.replace("'", "''") + "'"
     }
 
+// A ": " or a colon at the end would end the plain value early, and trailing spaces are not read back.
 private fun plain(text: String): Boolean =
-    PLAIN_TEXT.matches(text) && text.lowercase() !in NOT_TEXT && text.toBigDecimalOrNull() == null
+    PLAIN_TEXT.matches(text) &&
+        text.trimEnd() == text &&
+        ": " !in text &&
+        !text.endsWith(":") &&
+        text.lowercase() !in NOT_TEXT &&
+        text.toBigDecimalOrNull() == null
