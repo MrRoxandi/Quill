@@ -32,29 +32,32 @@ internal fun listHint(names: Collection<String>): String? =
     names.takeIf { it.isNotEmpty() }?.sorted()?.joinToString(", ", prefix = "registered: ")
 
 /** One argument of a word, with the place of its name and its value. */
-internal class Arg(
-    val name: String,
-    val value: RawNode,
-    val keyAt: SourcePos,
+public class ActionArgument(
+    public val name: String,
+    public val value: RawNode,
+    public val keyAt: SourcePos,
 )
 
+internal typealias Arg = ActionArgument
+internal typealias Line = ActionLine
+
 /** A line of an action string inside one YAML scalar: a position is the column of the scalar plus an offset. */
-internal class Line(
-    val text: String,
-    val base: SourcePos,
+public class ActionLine(
+    public val text: String,
+    public val base: SourcePos,
 ) {
-    fun at(offset: Int): SourcePos = SourcePos(base.file, base.line, base.column + offset)
+    public fun at(offset: Int): SourcePos = SourcePos(base.file, base.line, base.column + offset)
 
-    fun wordAt(offset: Int): MatchResult? = WORD.matchAt(text, offset)
+    public fun wordAt(offset: Int): MatchResult? = WORD.matchAt(text, offset)
 
-    fun skipSpaces(offset: Int): Int {
+    public fun skipSpaces(offset: Int): Int {
         var i = offset
         while (i < text.length && text[i] == ' ') i++
         return i
     }
 
     /** The index just after the `}` that matches the `{` at [open]. */
-    fun closing(open: Int): Int? {
+    public fun closing(open: Int): Int? {
         var depth = 0
         var quote: Char? = null
         for (i in open until text.length) {
@@ -86,11 +89,11 @@ internal class Line(
      * broken one; the diagnostic points at the broken part.
      */
     @Suppress("ReturnCount", "CyclomaticComplexMethod")
-    fun arguments(
+    public fun arguments(
         from: Int,
         to: Int,
         wrong: (SourcePos, String) -> Unit,
-    ): List<Arg>? {
+    ): List<ActionArgument>? {
         if (text.substring(from, to).isBlank()) return emptyList()
         val args = ArrayList<Arg>()
         var start = from
@@ -126,7 +129,7 @@ internal class Line(
                 return null
             }
         }
-        if (depth != 0) {
+        if (depth != 0 || quote != null) {
             wrong(at(start), "unbalanced brackets or quotes")
             return null
         }
