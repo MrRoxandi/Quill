@@ -1,3 +1,5 @@
+@file:Suppress("TooManyFunctions")
+
 package dev.roxandi.quill.expr
 
 import kotlin.reflect.KClass
@@ -39,6 +41,7 @@ public class ExprScope {
     private val variables = LinkedHashMap<String, VariableInfo>()
     internal val functions = LinkedHashMap<String, FunctionInfo>()
     internal val allowed = HashMap<Pair<String, Int>, Set<String>>()
+    internal val openNames = HashMap<Pair<String, Int>, Boolean>()
 
     /** Declares [name] as a variable of [type]; its value comes from [ExprContext] at evaluation. */
     public fun variable(
@@ -92,6 +95,21 @@ public class ExprScope {
         allowed[function to index] = allowed[function to index].orEmpty() + values
     }
 
+    /**
+     * Accepts a bare name for argument [index] of [function], such as `var(alertness)` or `has_tag(resting)`, where the
+     * vocabulary is open and the consumer reads the name itself. The name is passed to the context as text; a tag is
+     * passed without its `#`.
+     */
+    public fun nameArgument(
+        function: String,
+        index: Int,
+        keepTag: Boolean = false,
+    ) {
+        val declared = requireNotNull(functions[function]) { "$function is not declared" }
+        require(index in declared.args.indices) { "$function has no argument $index" }
+        openNames[function to index] = keepTag
+    }
+
     /** Whether [name] is a declared variable or object variable, which is what an action substitution may read. */
     public fun declares(name: String): Boolean = name in variables
 
@@ -104,6 +122,7 @@ public class ExprScope {
             copy.variables.putAll(variables)
             copy.functions.putAll(functions)
             copy.allowed.putAll(allowed)
+            copy.openNames.putAll(openNames)
         }
 
     internal fun variable(name: String): VariableInfo? = variables[name]
@@ -114,6 +133,11 @@ public class ExprScope {
         function: String,
         index: Int,
     ): Set<String>? = allowed[function to index]
+
+    internal fun openName(
+        function: String,
+        index: Int,
+    ): Boolean? = openNames[function to index]
 
     /** Every registered name, for the hint of `QL-EXP-001`. */
     internal val names: Set<String> get() = variables.keys + functions.keys

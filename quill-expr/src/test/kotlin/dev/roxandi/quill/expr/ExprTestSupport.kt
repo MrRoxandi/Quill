@@ -44,6 +44,8 @@ internal fun testScope() =
         allow("need", 0, "hunger", "thirst", "energy")
         function("shout", listOf(String::class), Boolean::class)
         function("mark", listOf(Any::class), Boolean::class)
+        function("var", listOf(String::class), Any::class)
+        nameArgument("var", 0)
         function("variant", listOf(String::class), Any::class)
         function("allow_if", listOf(Boolean::class), Boolean::class)
     }

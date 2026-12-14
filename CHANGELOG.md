@@ -9,6 +9,8 @@ All notable changes to Quill are documented here. The format follows
 ### Added
 
 - `ActionLine` and `ActionArgument` expose the action lexer for custom syntax with positioned arguments.
+- `quill-expr`: `ExprScope.nameArgument(function, index)` accepts a bare name for an argument whose vocabulary is open,
+  such as `var(alertness)` or `has_tag(resting)`, and passes it to the context as text (a tag without its `#`).
 
 ## [0.3.0] - 2026-12-11
 
