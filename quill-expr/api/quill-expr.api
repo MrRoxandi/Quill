@@ -27,6 +27,8 @@ public final class dev/roxandi/quill/expr/ExprScope {
 	public final fun declares (Ljava/lang/String;)Z
 	public final fun function (Ljava/lang/String;Ljava/util/List;Lkotlin/reflect/KClass;)V
 	public static synthetic fun function$default (Ldev/roxandi/quill/expr/ExprScope;Ljava/lang/String;Ljava/util/List;Lkotlin/reflect/KClass;ILjava/lang/Object;)V
+	public final fun nameArgument (Ljava/lang/String;IZ)V
+	public static synthetic fun nameArgument$default (Ldev/roxandi/quill/expr/ExprScope;Ljava/lang/String;IZILjava/lang/Object;)V
 	public final fun objectVariable (Ljava/lang/String;[Lkotlin/Pair;)V
 	public final fun variable (Ljava/lang/String;Lkotlin/reflect/KClass;)V
 }

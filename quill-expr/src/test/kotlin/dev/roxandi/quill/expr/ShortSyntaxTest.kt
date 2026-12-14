@@ -203,4 +203,15 @@ class ShortSyntaxTest {
         condition.test(FakeContext(mapOf("phase" to "minecraft:foo"))) shouldBe true
         condition.test(FakeContext(mapOf("phase" to "foo"))) shouldBe false
     }
+
+    @Test
+    fun `an open name argument — a bare name becomes a text`() {
+        val compiling = Compiling()
+        val condition = compiling.condition("var(alertness) = 1")!!
+
+        compiling.diagnostics.diagnostics.shouldBeEmpty()
+        condition.jexl shouldBe "var('alertness') == 1"
+        condition.test(FakeContext(mapOf("var(alertness)" to 1))) shouldBe true
+        condition.test(FakeContext(mapOf("var(alertness)" to 2))) shouldBe false
+    }
 }

@@ -558,29 +558,32 @@ private class Parser(
         index: Int,
     ): Term {
         val allowed = scope.allowed(function.name, index)
-        if (allowed != null) return name(function.name, allowed)
-        val term = expression()
-        return when (type) {
-            ExprType.NUMBER -> {
-                Term(ExprType.NUMBER, term.text, term.number())
-            }
+        val open = scope.openName(function.name, index)
+        if (allowed == null && open == null) {
+            val term = expression()
+            return when (type) {
+                ExprType.NUMBER -> {
+                    Term(ExprType.NUMBER, term.text, term.number())
+                }
 
-            ExprType.BOOL -> {
-                Term(ExprType.BOOL, term.text, term.flag())
-            }
+                ExprType.BOOL -> {
+                    Term(ExprType.BOOL, term.text, term.flag())
+                }
 
-            ExprType.TEXT -> {
-                when (term.type) {
-                    ExprType.TEXT -> term
-                    ExprType.ANY -> Term(ExprType.TEXT, term.text, "_.text(${term.code})")
-                    else -> badArgument("${function.name} takes a text as argument ${index + 1}")
+                ExprType.TEXT -> {
+                    when (term.type) {
+                        ExprType.TEXT -> term
+                        ExprType.ANY -> Term(ExprType.TEXT, term.text, "_.text(${term.code})")
+                        else -> badArgument("${function.name} takes a text as argument ${index + 1}")
+                    }
+                }
+
+                else -> {
+                    term
                 }
             }
-
-            else -> {
-                term
-            }
         }
+        return if (allowed != null) name(function.name, allowed) else openName(function.name, open == true)
     }
 
     private fun name(
@@ -599,6 +602,31 @@ private class Parser(
             )
         }
         return quoted(name)
+    }
+
+    private fun openName(
+        function: String,
+        keepTag: Boolean,
+    ): Term {
+        if (!isName() && next.kind != TokenKind.TAG) badArgument("$function takes a name")
+        val token = take()
+        return when (token.kind) {
+            TokenKind.WORD -> {
+                if (token.text in RESERVED) badArgument("$function takes a name") else quoted(token.text)
+            }
+
+            TokenKind.STRING -> {
+                quoted(token.text)
+            }
+
+            TokenKind.TAG -> {
+                quoted((if (keepTag) "#" else "") + token.text)
+            }
+
+            else -> {
+                badArgument("$function takes a name")
+            }
+        }
     }
 
     private fun isName() = next.kind == TokenKind.WORD || next.kind == TokenKind.STRING
