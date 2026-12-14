@@ -1,3 +1,10 @@
+public final class dev/roxandi/quill/actions/ActionArgument {
+	public fun <init> (Ljava/lang/String;Ldev/roxandi/quill/core/RawNode;Ldev/roxandi/quill/core/SourcePos;)V
+	public final fun getKeyAt ()Ldev/roxandi/quill/core/SourcePos;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getValue ()Ldev/roxandi/quill/core/RawNode;
+}
+
 public final class dev/roxandi/quill/actions/ActionBranch {
 	public fun <init> (DLjava/util/List;)V
 	public final fun getActions ()Ljava/util/List;
@@ -24,6 +31,17 @@ public abstract interface class dev/roxandi/quill/actions/ActionHost {
 	public abstract fun execute (Ljava/lang/String;Ljava/util/Map;Ljava/util/List;Ldev/roxandi/quill/actions/ActionContext;)V
 	public abstract fun resolve (Ljava/lang/String;Ljava/util/Map;Ldev/roxandi/quill/actions/ActionContext;)Ljava/util/List;
 	public abstract fun schedule (Ljava/time/Duration;Lkotlin/jvm/functions/Function0;)V
+}
+
+public final class dev/roxandi/quill/actions/ActionLine {
+	public fun <init> (Ljava/lang/String;Ldev/roxandi/quill/core/SourcePos;)V
+	public final fun arguments (IILkotlin/jvm/functions/Function2;)Ljava/util/List;
+	public final fun at (I)Ldev/roxandi/quill/core/SourcePos;
+	public final fun closing (I)Ljava/lang/Integer;
+	public final fun getBase ()Ldev/roxandi/quill/core/SourcePos;
+	public final fun getText ()Ljava/lang/String;
+	public final fun skipSpaces (I)I
+	public final fun wordAt (I)Lkotlin/text/MatchResult;
 }
 
 public final class dev/roxandi/quill/actions/ActionRegistry {

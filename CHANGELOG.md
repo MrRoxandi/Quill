@@ -6,6 +6,10 @@ All notable changes to Quill are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `ActionLine` and `ActionArgument` expose the action lexer for custom syntax with positioned arguments.
+
 ## [0.3.0] - 2026-12-11
 
 ### Added
