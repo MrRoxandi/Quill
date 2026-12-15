@@ -6,6 +6,11 @@ All notable changes to Quill are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `quill-core`: `Category.namespacedIds`; a root file may write `id: namespace:path` when `path` is its own id from the path,
+  so a consumer can keep `entities/crate.yml` with `id: demo:crate` outside a pack (R-CFG-02).
+
 ## [0.4.0] - 2026-12-14
 
 ### Added

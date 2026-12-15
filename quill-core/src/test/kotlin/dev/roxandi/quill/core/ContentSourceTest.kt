@@ -57,6 +57,27 @@ class ContentSourceTest {
     }
 
     @Test
+    fun `a namespaced id in the root is accepted only when the category allows it and the path matches`(
+        @TempDir root: Path,
+    ) {
+        root.file("things/crate.yml", "id: demo:crate")
+        root.file("things/box.yml", "id: demo:other")
+        root.file("things/Upper.yml", "id: Demo:Upper")
+        root.file("things/plain.yml", "a: 1")
+        root.file("packs/p/pack.yml", "id: p")
+        root.file("packs/p/things/pot.yml", "id: demo:pot")
+
+        val open = ContentSource(root, listOf(Category("things", "things", namespacedIds = true)))
+
+        open.files.map { it.id } shouldBe listOf("demo:crate", "plain")
+        open.find("things", "demo:crate")!!.pack shouldBe null
+        open.sink.diagnostics.count { it.code.id == "QL-CFG-002" } shouldBe 3
+
+        val closed = ContentSource(root, THINGS)
+        closed.files.map { it.id } shouldBe listOf("plain")
+    }
+
+    @Test
     fun `an id that differs from the path is QL-CFG-002 at the value`(
         @TempDir root: Path,
     ) {

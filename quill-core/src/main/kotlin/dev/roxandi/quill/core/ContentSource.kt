@@ -57,11 +57,15 @@ internal fun Path.hasHiddenSegment(): Boolean = any { it.name.startsWith(".") }
 /**
  * A kind of content file: the [dir] folder of the root and of every pack is read into the category [name], and its
  * layers are merged by [rules].
+ *
+ * With [namespacedIds] a file of the root (not of a pack) may write `id: namespace:path`, where `path` is its own id
+ * from the path and `namespace` is lower case text of `a-z`, `0-9`, `_`, `.`, `-`; the file then has that id.
  */
 public data class Category(
     public val name: String,
     public val dir: String,
     public val rules: MergeRules = MergeRules(),
+    public val namespacedIds: Boolean = false,
 )
 
 /**
@@ -286,10 +290,11 @@ public class ContentSource(
     ): ContentFile? {
         val result = YamlLoader.load(path, text)
         sink.report(result.diagnostics)
-        val id = if (pack == null) local else "$pack:$local"
+        var id = if (pack == null) local else "$pack:$local"
         val written = (result.root as? MapNode)?.get("id")
         // An id that is not text, such as a list, matches no path.
         val writtenText = (written as? ScalarNode)?.value
+        if (writtenText != null && category.namespacedIds && isNamespaced(writtenText, local, pack)) id = writtenText
         if (written != null && writtenText != local && writtenText != id) {
             sink.report(Diagnostic(DiagnosticCode.ID_MISMATCH, "id must match the file path: $local", written.pos))
             return null
@@ -297,7 +302,15 @@ public class ContentSource(
         return ContentFile(category.name, id, pack, path, text, result.root)
     }
 
+    private fun isNamespaced(
+        written: String,
+        local: String,
+        pack: String?,
+    ): Boolean =
+        pack == null && written.substringAfter(':', "") == local && NAMESPACE.matches(written.substringBefore(':'))
+
     private companion object {
+        val NAMESPACE = Regex("[a-z0-9_.-]+")
         const val REQUIRES_HINT = "install what the pack requires in a version in its range, or remove it from requires"
         const val DUPLICATE_HINT = "give every pack its own id in pack.yml, or remove one of the pack folders"
     }
