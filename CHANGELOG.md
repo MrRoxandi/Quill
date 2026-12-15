@@ -6,6 +6,8 @@ All notable changes to Quill are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-16
+
 ### Added
 
 - `quill-core`: `Category.namespacedIds`; a root file may write `id: namespace:path` when `path` is its own id from the path,
@@ -166,7 +168,8 @@ All notable changes to Quill are documented here. The format follows
 - Registration checks: a schema default its type does not accept, and two config migrations from
   the same version, are refused.
 
-[Unreleased]: https://github.com/MrRoxandi/Quill/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/MrRoxandi/Quill/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/MrRoxandi/Quill/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/MrRoxandi/Quill/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/MrRoxandi/Quill/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/MrRoxandi/Quill/compare/v0.2.0...v0.2.1
